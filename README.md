@@ -25,7 +25,7 @@ js/
   lightbox.js       Image lightbox, project lightbox, model viewer trigger
   three-viewer.js   Three.js 3D model viewer (lazy-loaded)
   view-switch.js    Node canvas ⇄ project index toggle (a crossfade)
-  list.js           Project index — left-bound list + detail pane (desktop), wordmark + menu + project pages (mobile)
+  list.js           Project index — every project in one scrolling document; scroll-spy index (desktop), sticky bar + menu (mobile)
   dom.js            DOM creation helpers
   layout.js         Canvas/node-size constants
   utils.js          Markdown parsing, fetch wrappers, frontmatter parser
@@ -125,20 +125,18 @@ Scene setup: perspective camera 45°, ambient light 1.5 + two directional lights
 ### `js/list.js` — project index
 | Export | Description |
 |---|---|
-| `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and detail pane in `#desktop-list-view`; returns `{ activateDefault }`, which opens the first project on the list's first visit. |
-| `buildMobileList()` | Mobile. Builds the wordmark header, home page, full-screen menu and project pages in `#mobile-view`. |
+| `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and the project document in `#desktop-list-view`; returns `{ activateDefault }`, which fills the document on the list's first visit. |
+| `buildMobileList()` | Mobile. Builds the sticky bar, full-screen menu, intro, project document, About section and footer in `#mobile-view`. |
 
-**Desktop** — a left-bound index (`.idx`) of uppercase titles grouped under year headings, with the selected project in a pane (`.idx-detail`) on the right. The first project is open from the start. The pane scrolls independently of the index.
+Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year · role, tools, timeline, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. A project with a `model` gets a "View 3D model" link that swaps the lead media for the inline viewer; only one viewer runs at a time. Videos play only while on screen.
 
-**Mobile** — a big text wordmark with a burger button. The burger opens a full-screen version of the same index (plus About and Contact); picking a project replaces the page under the wordmark with that project. The route is the hash — `''` is home, `#<id>` is a project — written with `pushState`, so Back steps through what you looked at and projects can be linked directly. The bio is the `about` entry, labelled "About" here; Contact is the `Email` link from `media/projects/about/detail.md`; the home page text is `#site-header-intro`.
+**Desktop** — the year-grouped index (`.idx`) on the left follows the scroll (scroll-spy); clicking a title scrolls to it. The text column is sticky beside the media; below 960px the two stack. The bio stays behind the top-bar `#about-link` (project lightbox).
 
-Both platforms:
-- A project is rendered by `buildDesktopProjectLayout()` — the same builder the project lightbox uses, so it reads identically wherever it opens. CSS on `.idx-content` strips the modal-only bits (the `82vh` cap and the two inner scrollers) so content flows inline; the mobile layout stacks via the existing `max-width: 860px` rule.
-- Content is rebuilt on every selection, not cached: an inline 3D viewer and autoplaying videos can't safely be left running in a hidden section. A newer selection supersedes one still loading.
-- Projects are grouped by `detail.year`, newest first; a project with no year goes in an unheaded group.
-- The "about" bio is authored like any other project but is routed differently per platform: on desktop it has no canvas node and no index entry, and is reached only through the top-bar `#about-link` (which opens it in the project lightbox); on mobile it sits in the menu.
+**Mobile** — a slim sticky bar (wordmark + Index). Index opens a full-screen menu of the same index plus About, Contact (the `Email` link from `media/projects/about/detail.md`) and Instagram. The document opens with `#site-header-intro` as a large intro line and ends with an About section and the footer. The route is the hash — `#<id>` scrolls to a project, written with `pushState` so Back works and projects can be linked directly.
 
-Classes: `.idx`, `.idx-group`, `.idx-year`, `.idx-item`, `.idx-detail`, `.idx-project`, `.idx-title`, `.idx-content` (shared); `.m-head`, `.m-mark`, `.m-burger`, `.m-menu`, `.m-main`, `.m-home*` (mobile).
+Projects are grouped by `detail.year`, newest first; a project with no year goes in an unheaded group.
+
+Classes: `.idx`, `.idx-group`, `.idx-year`, `.idx-item`, `.ix-*` (shared); `.m-bar*`, `.m-menu`, `.m-intro*`, `.m-about*` (mobile).
 
 ---
 
@@ -189,7 +187,7 @@ No imports. Self-contained. `buildFooter()` creates the footer DOM (Instagram li
 | `view-toggle` | Nodes/list segmented toggle |
 | `about-link` | Opens the bio in the project lightbox |
 | `logo-mark` | Decorative spinning corner mark (built from JS, `pointer-events:none`) |
-| `desktop-list-view` | Project index (desktop) — grid of index + detail pane |
+| `desktop-list-view` | Project index (desktop) — grid of index + project document |
 | `mobile-view` | Wordmark, menu and project pages (mobile) |
 | `lightbox` | Image viewer modal |
 | `project-lightbox` | Project detail modal |

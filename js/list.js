@@ -1,90 +1,63 @@
 // ─────────────────────────────────────────────
 // Project index — the text-first counterpart to the node canvas.
 //
-// Desktop (#desktop-list-view): a left-bound index grouped by year, with the
-// selected project opening in a pane on the right. The first project is open
-// from the start, so the right side is never empty.
+// Both platforms render the same thing: one long document with every
+// project stacked in order, newest first. Each project is a section with a
+// title, a hairline, a few lines of meta, a short text (the rest behind
+// "Read more"), its links, then its media — video or hero full width, the
+// remaining images in a two-column grid.
 //
-// Mobile (#mobile-view): a big wordmark with a menu button. The menu is a
-// full-screen version of the same index; picking a project swaps the page
-// for that project (media, title, text), and the browser's back button
-// returns to wherever you were. Projects are addressable as #<id>.
+// Desktop (#desktop-list-view): the year-grouped index sits on the left and
+// follows the scroll (scroll-spy); clicking a title scrolls to it. Inside a
+// section the text column is sticky beside the media column.
 //
-// Both platforms render a project with the SAME builder the project lightbox
-// uses, so it reads identically wherever it opens. Content is rebuilt on
-// every selection rather than cached — a project's inline 3D viewer and
-// autoplaying videos can't safely be left running in a hidden section.
+// Mobile (#mobile-view): a slim sticky bar (wordmark + Index); the index
+// opens as a full-screen menu. A short intro leads the document and About
+// closes it. Projects are addressable as #<id>.
 // ─────────────────────────────────────────────
 
 import PROJECTS                   from '../projects.js';
 import { stripMd, fetchDetail }   from './utils.js';
 import { el }                     from './dom.js';
-import { buildDesktopProjectLayout } from './lightbox.js';
-import { disposeInlineModel }     from './three-viewer.js';
+import { createVideoWrap, openImgLb } from './lightbox.js';
+import { mountInlineModel, disposeInlineModel } from './three-viewer.js';
 
 const isAbsolute = u => /^https?:\/\//i.test(u) || u.startsWith('media/');
+const ARROW_OUT  = '↗'; // ↗
 
-// ── Project content ───────────────────────────────────────────────────────
-async function loadContent(p, inner, mobile = false) {
+// ── Data ──────────────────────────────────────────────────────────────────
+async function loadProject(p) {
   const detail  = await fetchDetail(p.id);
   const base    = `media/projects/${p.id}/`;
   const resolve = u => isAbsolute(u) ? u : base + u;
 
-  const images = (detail.images || []).map(resolve);
-  detail._resolvedVideos = (detail.videos || []).map(resolve);
-  detail._resolvedPoster = detail.poster ? resolve(detail.poster) : null;
-
-  const modelSrc = detail.model ? resolve(detail.model) : null;
-
   const textDefs = Array.isArray(detail.texts) && detail.texts.length
     ? detail.texts
-    : [{ file: 'description.md', label: p.title }];
-
+    : [{ file: 'description.md', label: 'Overview' }];
   const texts = (await Promise.all(textDefs.map(async t => {
     try {
-      const raw = await fetch(`${base}${t.file || 'description.md'}`).then(r => r.ok ? r.text() : null);
+      const raw = await fetch(base + (t.file || 'description.md')).then(r => r.ok ? r.text() : null);
       return raw ? { label: t.label || 'Overview', body: stripMd(raw) } : null;
     } catch { return null; }
   }))).filter(Boolean);
 
-  buildDesktopProjectLayout(inner, { project: p, detail, texts, images, modelSrc, linear: mobile });
-  return detail;
-}
-
-// Shows one project at a time inside `host`. Returns show(p, title?), which
-// resolves once the content is in place; a newer call supersedes an older
-// one that is still loading.
-function createPane(containerId, host, onBuilt) {
-  let token = 0;
-  return async function show(p, title) {
-    const mine = ++token;
-    const section = el('section', 'idx-project');
-    section.appendChild(el('h2', 'idx-title', title || p.title));
-    const inner = el('div', 'idx-content');
-    // Keeps the per-project CSS hooks (e.g. the greyhound gallery override)
-    // working against the same id scheme they were written for.
-    inner.id = `${containerId}-content-${p.id}`;
-    section.appendChild(inner);
-    let detail = {};
-    try { detail = await loadContent(p, inner, !!onBuilt); } catch (err) { console.error(err); }
-    if (mine !== token) return;
-    onBuilt?.(section, inner, p, detail);
-    disposeInlineModel();
-    host.replaceChildren(section);
-    host.scrollTop = 0;
+  return {
+    p, detail, texts,
+    images: (detail.images || []).map(resolve),
+    hero:   detail.hero ? resolve(detail.hero) : null,
+    videos: (detail.videos || []).map(resolve),
+    poster: detail.poster ? resolve(detail.poster) : null,
+    model:  detail.model ? resolve(detail.model) : null,
   };
 }
 
-// ── Index ─────────────────────────────────────────────────────────────────
-// Projects grouped by year, newest first. `about` is never part of it: on
-// desktop it lives behind the top-bar link, on mobile it is added by hand.
+// Projects grouped by year, newest first. `about` is never part of it.
 async function loadGroups() {
   const items = await Promise.all(
     PROJECTS.filter(p => p.id !== 'about')
       .map(async p => ({ p, year: (await fetchDetail(p.id)).year || '' }))
   );
   items.sort((a, b) => b.year.localeCompare(a.year));
-
   const groups = [];
   items.forEach(({ p, year }) => {
     let g = groups[groups.length - 1];
@@ -94,12 +67,159 @@ async function loadGroups() {
   return groups;
 }
 
-// Builds the year-grouped button list. `extras` are appended as a final
-// ungrouped block (mobile: About / Contact).
+// ── Videos only play while on screen ─────────────────────────────────────
+const videoObserver = new IntersectionObserver(entries => {
+  entries.forEach(({ target, isIntersecting }) => {
+    if (isIntersecting) target.play().catch(() => {});
+    else target.pause();
+  });
+}, { threshold: 0.25 });
+
+function lazyVideo(src, opts) {
+  const wrap  = createVideoWrap(src, opts);
+  const video = wrap.querySelector('video');
+  video.autoplay = false;
+  video.removeAttribute('autoplay');
+  video.preload = 'metadata';
+  videoObserver.observe(video);
+  return wrap;
+}
+
+// ── Section builder ──────────────────────────────────────────────────────
+// Splits text into paragraphs; the first stays visible, the rest (and any
+// extra text tabs) fold behind "Read more".
+function buildText({ texts }) {
+  const wrap = el('div', 'ix-text');
+  const paras = [];
+  texts.forEach((t, ti) => {
+    if (ti > 0) paras.push({ label: t.label });
+    t.body.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean)
+      .forEach(s => paras.push({ text: s }));
+  });
+  const more = el('div', 'ix-more-text');
+  // Lead with whole paragraphs until there is enough to read (a one-line
+  // greeting alone makes a thin teaser).
+  let shown = 0, open = true;
+  paras.forEach(x => {
+    const node = x.label ? el('h4', 'ix-text-label', x.label) : el('p', '', x.text);
+    if (open && x.text) { wrap.appendChild(node); shown += x.text.length; open = shown < 120; }
+    else { open = false; more.appendChild(node); }
+  });
+  if (more.childNodes.length) {
+    more.hidden = true;
+    const btn = el('button', 'ix-read', 'Read more');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      more.hidden = !more.hidden;
+      btn.textContent = more.hidden ? 'Read more' : 'Show less';
+    });
+    wrap.append(more, btn);
+  }
+  return wrap;
+}
+
+function buildSection(data, { onModel } = {}) {
+  const { p, detail, images, videos } = data;
+  const section = el('article', 'ix-project');
+  section.id = `p-${p.id}`;
+  section.dataset.id = p.id;
+
+  // ── Text column ──
+  const info = el('div', 'ix-info');
+  info.appendChild(el('h2', 'ix-title', p.title));
+
+  const meta = el('div', 'ix-meta');
+  const role = detail.role && detail.role !== '—' ? detail.role : '';
+  const first = [detail.year, role].filter(Boolean).join(' · ');
+  if (first) meta.appendChild(el('div', 'ix-meta-main', first));
+  if (detail.tools?.length) meta.appendChild(el('div', '', detail.tools.join(' · ')));
+  if (detail.timeline) meta.appendChild(el('div', '', detail.timeline));
+  if (meta.childNodes.length) info.appendChild(meta);
+
+  if (data.texts.length) info.appendChild(buildText(data));
+
+  if (detail.exhibitions?.length) {
+    const ex = el('div', 'ix-exhibitions');
+    ex.appendChild(el('div', 'ix-label', 'Exhibited'));
+    detail.exhibitions.forEach(e => ex.appendChild(el('div', '', e)));
+    info.appendChild(ex);
+  }
+
+  const links = el('div', 'ix-links');
+  (detail.links || []).forEach(l => {
+    const a = el('a', 'ix-link');
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = `${l.label} ${l.url.endsWith('.zip') ? '↓' : ARROW_OUT}`;
+    links.appendChild(a);
+  });
+  let modelBtn = null;
+  if (data.model) {
+    modelBtn = el('button', 'ix-link', 'View 3D model');
+    modelBtn.type = 'button';
+    links.appendChild(modelBtn);
+  }
+  if (links.childNodes.length) info.appendChild(links);
+
+  // ── Media column ──
+  const media = el('div', 'ix-media');
+  const all = images;
+  const openAt = src => openImgLb(all, Math.max(0, all.indexOf(src)));
+  const img = (src, cls, eager = false) => {
+    const i = el('img', cls);
+    i.src = src; i.alt = p.title;
+    i.loading = eager ? 'eager' : 'lazy';
+    i.decoding = 'async';
+    i.addEventListener('click', () => openAt(src));
+    return i;
+  };
+
+  const lead = el('div', 'ix-lead');
+  let rest = images;
+  if (videos.length) {
+    videos.forEach(src => lead.appendChild(lazyVideo(src, { silent: detail.silentVideos, poster: data.poster })));
+  } else if (images.length) {
+    const heroSrc = data.hero && images.includes(data.hero) ? data.hero : images[0];
+    lead.appendChild(img(heroSrc, 'ix-hero'));
+    rest = images.filter(s => s !== heroSrc);
+  }
+  if (lead.childNodes.length) media.appendChild(lead);
+
+  if (modelBtn) {
+    const stage = el('div', 'ix-model');
+    stage.hidden = true;
+    media.insertBefore(stage, media.firstChild);
+    let open = false;
+    modelBtn.addEventListener('click', () => {
+      open = !open;
+      onModel?.(open ? section : null);
+      stage.hidden = !open;
+      lead.hidden = open;
+      modelBtn.textContent = open ? 'Close 3D model' : 'View 3D model';
+      if (open) { stage.innerHTML = ''; mountInlineModel(data.model, stage); }
+      else      { disposeInlineModel(); stage.innerHTML = ''; }
+    });
+    section._closeModel = () => { if (open) modelBtn.click(); };
+  }
+
+  if (rest.length) {
+    const grid = el('div', 'ix-grid');
+    rest.forEach((src, i) => {
+      const cell = el('div', 'ix-cell');
+      if (i === rest.length - 1 && rest.length % 2) cell.classList.add('ix-cell-wide');
+      cell.appendChild(img(src, ''));
+      grid.appendChild(cell);
+    });
+    media.appendChild(grid);
+  }
+
+  section.append(info, media);
+  return section;
+}
+
+// Builds the year-grouped button list. `extras` go in a final ungrouped block.
 function buildIndexNav(groups, onSelect, extras = []) {
   const nav = el('nav', 'idx');
   const buttons = new Map();
-
   const addButton = (parent, id, label, onClick) => {
     const b = el('button', 'idx-item', label);
     b.type = 'button';
@@ -107,20 +227,17 @@ function buildIndexNav(groups, onSelect, extras = []) {
     if (id) buttons.set(id, b);
     parent.appendChild(b);
   };
-
   groups.forEach(({ year, projects }) => {
     const group = el('div', 'idx-group');
     if (year) group.appendChild(el('div', 'idx-year', year));
     projects.forEach(p => addButton(group, p.id, p.title, () => onSelect(p.id)));
     nav.appendChild(group);
   });
-
   if (extras.length) {
     const group = el('div', 'idx-group idx-extras');
     extras.forEach(x => addButton(group, x.id, x.label, x.onClick));
     nav.appendChild(group);
   }
-
   const setActive = id => buttons.forEach((b, k) => {
     const on = k === id;
     b.classList.toggle('active', on);
@@ -129,8 +246,30 @@ function buildIndexNav(groups, onSelect, extras = []) {
   return { nav, setActive };
 }
 
+// Fills `doc` with every project section, in index order.
+async function buildDocument(doc, groups) {
+  const ordered = groups.flatMap(g => g.projects);
+  const datas = await Promise.all(ordered.map(p => loadProject(p).catch(err => { console.error(err); return null; })));
+  let openModelIn = null;
+  const onModel = section => {
+    if (openModelIn && openModelIn !== section) openModelIn._closeModel?.();
+    openModelIn = section;
+  };
+  const sections = datas.filter(Boolean).map(d => buildSection(d, { onModel }));
+  doc.append(...sections);
+  return sections;
+}
+
+// Highlights the index entry for the section crossing the upper third.
+function scrollSpy(root, sections, setActive) {
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) setActive(e.target.dataset.id); });
+  }, { root, rootMargin: '-25% 0px -70% 0px' });
+  sections.forEach(s => io.observe(s));
+}
+
 // ── Desktop ───────────────────────────────────────────────────────────────
-// Returns { activateDefault }. The first project is opened lazily — by
+// Returns { activateDefault }. The document is built lazily — by
 // js/view-switch.js on the first visit to the list — so a visitor who stays
 // on the canvas never pays for its images.
 export async function buildProjectList(containerId) {
@@ -139,22 +278,20 @@ export async function buildProjectList(containerId) {
   container.innerHTML = '';
 
   const groups = await loadGroups();
-  const byId   = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
-
-  const detail = el('main', 'idx-detail');
-  const show   = createPane(containerId, detail);
-  const select = id => { setActive(id); return show(byId[id]); };
-  const { nav, setActive } = buildIndexNav(groups, select);
-
-  container.append(nav, detail);
+  const doc = el('main', 'ix-doc');
+  const { nav, setActive } = buildIndexNav(groups, id => {
+    container.querySelector(`#p-${CSS.escape(id)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  container.append(nav, doc);
 
   let started = false;
   return {
-    activateDefault() {
+    async activateDefault() {
       if (started) return;
       started = true;
-      const first = groups[0]?.projects[0];
-      if (first) select(first.id);
+      const sections = await buildDocument(doc, groups);
+      scrollSpy(doc, sections, setActive);
+      setActive(sections[0]?.dataset.id);
     },
   };
 }
@@ -165,182 +302,102 @@ export async function buildMobileList() {
   if (!view) return;
   view.innerHTML = '';
 
-  const byId   = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
   const groups = await loadGroups();
-  const aboutDetail = await fetchDetail('about');
-  const intro  = document.getElementById('site-header-intro')?.textContent || '';
-  const email  = (aboutDetail.links || []).find(l => /mail/i.test(l.label))?.url;
+  const aboutData = await loadProject(PROJECTS.find(p => p.id === 'about')).catch(() => null);
+  const aboutLinks = aboutData?.detail.links || [];
+  const email = aboutLinks.find(l => /mail/i.test(l.label))?.url;
+  const tagline = document.getElementById('site-header-intro')?.textContent || '';
 
-  // Same wordmark SVG and tagline as the desktop header.
-  const makeHead = (mode) => {
-    const head = el('header', 'm-head');
-    const mark = el('button', 'm-mark');
-    mark.type = 'button';
-    mark.setAttribute('aria-label', 'Joel Tenenberg');
-    const logo = el('img', 'm-mark-img');
-    logo.src = 'media/icons/Name_bold.svg';
-    logo.alt = '';
-    mark.append(logo, el('span', 'm-tagline', intro));
-    mark.addEventListener('click', () => go(''));
-    // One row for everything that is not a project, same style throughout.
-    const nav = el('nav', 'm-nav');
-    // A dot before each label; on the item that is open it turns into a cross.
-    const item = (label, onClick, open = false) => {
-      const b = el('button', `m-nav-item${open ? ' is-open' : ''}`);
-      b.append(el('span', 'm-dot'), document.createTextNode(label));
-      b.type = 'button';
-      b.addEventListener('click', onClick);
-      return b;
-    };
-    nav.appendChild(mode === 'index'
-      ? item('Close', () => setMenu(false), true)
-      : item('Index', () => { if (mode === 'about') go(''); setMenu(true); }));
-    nav.appendChild(mode === 'about'
-      ? item('Close', () => go(''), true)
-      : item('About', () => go('about')));
-    if (email) nav.appendChild(item('Contact', () => { location.href = email; }));
-    head.append(mark, nav);
-    return head;
-  };
+  // ── Sticky bar ──
+  const bar = el('header', 'm-bar');
+  const mark = el('button', 'm-bar-mark');
+  mark.type = 'button';
+  mark.setAttribute('aria-label', 'Joel Tenenberg — back to top');
+  const logo = el('img');
+  logo.src = 'media/icons/Name_bold.svg'; logo.alt = '';
+  mark.appendChild(logo);
+  mark.addEventListener('click', () => go(''));
+  const menuBtn = el('button', 'm-bar-btn', 'Index');
+  menuBtn.type = 'button';
+  menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  bar.append(mark, menuBtn);
 
-  const main = el('main', 'm-main');
-
-  // Full-screen menu — the same year-grouped index as desktop.
-  const { nav, setActive } = buildIndexNav(groups, go);
+  // ── Menu ──
+  const extras = [{ id: 'about', label: 'About', onClick: () => go('about') }];
+  if (email) extras.push({ label: 'Contact', onClick: () => { location.href = email; } });
+  extras.push({ label: 'Instagram', onClick: () => window.open('https://www.instagram.com/vaghabund/', '_blank', 'noopener') });
+  const { nav, setActive } = buildIndexNav(groups, go, extras);
   const menu = el('div', 'm-menu');
-  menu.append(makeHead('index'), nav);
+  menu.appendChild(nav);
   menu.hidden = true;
 
-  // About opens as a full-screen page of the same kind as the index.
-  const aboutBody = el('main', 'm-main');
-  const aboutPage = el('div', 'm-menu m-about');
-  aboutPage.append(makeHead('about'), aboutBody);
-  aboutPage.hidden = true;
+  // ── Document ──
+  const doc = el('main', 'ix-doc');
+  const intro = el('section', 'm-intro');
+  intro.appendChild(el('p', 'm-intro-text', tagline ? tagline.charAt(0).toUpperCase() + tagline.slice(1) + '.' : ''));
+  doc.appendChild(intro);
 
-  view.append(makeHead(null), main, menu, aboutPage);
+  view.append(bar, menu, doc);
+  const sections = await buildDocument(doc, groups);
 
-  function setAbout(open) {
-    aboutPage.hidden = !open;
-    view.classList.toggle('menu-open', open || !menu.hidden);
-    if (open) aboutPage.scrollTop = 0;
+  if (aboutData) {
+    const about = el('section', 'ix-project m-about');
+    about.id = 'p-about';
+    about.dataset.id = 'about';
+    const info = el('div', 'ix-info');
+    info.appendChild(el('h2', 'ix-title', 'About'));
+    if (aboutData.detail.role) info.appendChild(el('div', 'ix-meta', aboutData.detail.role));
+    if (aboutData.images[0]) {
+      const pic = el('img', 'm-about-img');
+      pic.src = aboutData.images[0]; pic.alt = 'Joel Tenenberg'; pic.loading = 'lazy';
+      info.appendChild(pic);
+    }
+    if (aboutData.texts.length) info.appendChild(buildText(aboutData));
+    const links = el('div', 'ix-links');
+    aboutLinks.forEach(l => {
+      const a = el('a', 'ix-link', `${l.label} ${ARROW_OUT}`);
+      a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      links.appendChild(a);
+    });
+    info.appendChild(links);
+    about.appendChild(info);
+    doc.appendChild(about);
   }
+
+  // The footer sits at the end of the document instead of floating over it.
+  const footer = document.getElementById('site-footer');
+  if (footer) view.appendChild(footer);
+
+  scrollSpy(view, sections, setActive);
 
   function setMenu(open) {
     menu.hidden = !open;
-    view.classList.toggle('menu-open', open || !aboutPage.hidden);
+    view.classList.toggle('menu-open', open);
+    menuBtn.textContent = open ? 'Close' : 'Index';
+    menuBtn.setAttribute('aria-expanded', String(open));
     if (open) menu.scrollTop = 0;
   }
 
-  const flat = groups.flatMap(g => g.projects.map(p => ({ p, year: g.year })));
-
-  // Reshapes a freshly built project page for a phone: meta line under the
-  // title, hero first, a teaser instead of the full text, a capped gallery,
-  // and a card for the next project at the end.
-  function shapeProject(section, inner, p, detail) {
-    const title = section.querySelector('.idx-title');
-    const meta = [detail.year, detail.role].filter(Boolean).join(' · ');
-    if (meta && title) title.after(el('p', 'm-meta', meta));
-
-    if (inner.querySelector('.plb-video-wrap')) inner.classList.add('has-video');
-
-    const split = inner.querySelector('.plb-split');
-    const items = [...inner.querySelectorAll('.plb-gallery-item')];
-    const cap = Number(detail.mobileImages) || 4;
-    if (split && items.length > cap) {
-      items.slice(cap).forEach(i => i.classList.add('m-extra'));
-      inner.classList.add('m-gallery-collapsed');
-      const more = el('button', 'm-more', `+ ${items.length - cap} more`);
-      more.type = 'button';
-      more.addEventListener('click', () => {
-        inner.classList.remove('m-gallery-collapsed');
-        more.remove();
-      });
-      split.appendChild(more);
-    }
-
-    const text = inner.querySelector('.plb-col-text');
-    if (text && text.textContent.trim().length > 160) {
-      inner.classList.add('m-text-collapsed');
-      const read = el('button', 'm-read', 'Read more');
-      read.type = 'button';
-      read.addEventListener('click', () => {
-        const open = inner.classList.toggle('m-text-collapsed');
-        read.textContent = open ? 'Read more' : 'Show less';
-      });
-      text.appendChild(read);
-    }
-
-    const i = flat.findIndex(x => x.p.id === p.id);
-    const next = i >= 0 ? flat[(i + 1) % flat.length] : null;
-    if (next) {
-      const wrap = el('div', 'm-next');
-      wrap.append(el('div', 'm-next-label', 'Next'), makeCard(next.p, next.year, false));
-      section.appendChild(wrap);
-    }
-  }
-
-  const show = createPane('mobile-view', main, shapeProject);
-  const showAbout = createPane('mobile-view', aboutBody, () => {});
-
-  function showHome() {
-    const home = el('section', 'm-home');
-    home.appendChild(feed);
-    main.replaceChildren(home);
-    setActive(null);
-  }
-
-  // One full-width hero image per project, newest first. The images are
-  // lazy so only the ones scrolled near are fetched.
-  function makeCard(p, year, withImage = true) {
-    const card = el('button', 'm-card');
-    card.type = 'button';
-    card.addEventListener('click', () => go(p.id));
-    const cap = el('span', 'm-card-cap');
-    cap.append(el('span', 'm-card-title', p.title), el('span', 'm-card-year', year));
-    card.appendChild(cap);
-    if (!withImage) return card;
-    fetchDetail(p.id).then(d => {
-      const rel = d.hero || (d.images || [])[0];
-      if (!rel) return;
-      const img = el('img', 'm-card-img');
-      img.src = isAbsolute(rel) ? rel : `media/projects/${p.id}/${rel}`;
-      img.alt = p.title;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      card.prepend(img);
-    });
-    return card;
-  }
-  const feed = el('div', 'm-feed');
-  flat.forEach(({ p, year }) => feed.appendChild(makeCard(p, year)));
-
-  // The route is the hash: '' is home, '#<id>' is a project. Written through
-  // pushState so Back steps through what the visitor actually looked at.
-  function route() {
-    const id = location.hash.slice(1);
+  // The route is the hash: '' is the top, '#<id>' scrolls to a project.
+  function route(smooth = false) {
     setMenu(false);
-    setAbout(false);
-    if (id === 'about') {
-      if (!main.firstChild) showHome();
-      setAbout(true);
-      showAbout(byId.about, 'About');
-      return;
-    }
-    view.scrollTop = 0;
-    if (byId[id]) {
-      setActive(id);
-      show(byId[id]);
+    const id = location.hash.slice(1);
+    const target = id && view.querySelector(`#p-${CSS.escape(id)}`);
+    if (target) {
+      const top = target.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - bar.offsetHeight;
+      view.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
     } else {
-      showHome();
+      view.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
     }
   }
 
   function go(id) {
     const target = id ? `#${id}` : location.pathname + location.search;
-    if (id ? location.hash !== target : location.hash) history.pushState(null, '', target);
-    route();
+    history.pushState(null, '', target);
+    route(true);
   }
 
-  window.addEventListener('popstate', route);
+  window.addEventListener('popstate', () => route(true));
   route();
 }

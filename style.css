@@ -269,53 +269,119 @@ body.list-view::before {
 .idx-item:hover { color: rgba(255,255,255,0.9); }
 .idx-item.active { color: #fff; font-weight: 600; }
 
-/* ── Detail pane ─────────────────────────────────────────────────────────── */
-.idx-detail {
+/* ── Project document ────────────────────────────────────────────────────────
+   Every project stacked in one scroll (see js/list.js). Shared by the desktop
+   list view and mobile; desktop puts the text in a sticky column beside the
+   media, mobile stacks them. */
+.ix-doc {
   overflow-y: auto;
   min-width: 0;
-  padding: 72px 20px 72px 8px;
+  padding: 92px 32px 120px 8px;
+  scroll-padding-top: 92px;
 }
-.idx-project { animation: idx-in 0.35s ease both; }
-@keyframes idx-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: none; }
+.ix-project {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 120px;
 }
-.idx-title {
-  padding: 0 24px;
+.ix-info {
+  /* Sticky offsets count from the scroller's content box, which already
+     starts below its 92px top padding. */
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.55);
+}
+.ix-title {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.14);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.03em;
+  line-height: 1.3;
   text-transform: uppercase;
   color: #fff;
 }
-.idx-content {
-  color: rgba(255,255,255,0.56);
-  font-size: 12.5px;
-  line-height: 1.75;
+.ix-meta { margin-top: 12px; color: rgba(255,255,255,0.42); }
+.ix-meta-main { color: rgba(255,255,255,0.85); }
+.ix-text { margin-top: 18px; }
+.ix-text p + p, .ix-more-text p { margin-top: 0.9em; }
+.ix-more-text { margin-top: 0.9em; }
+.ix-more-text[hidden] { display: none; }
+.ix-text-label {
+  margin-top: 1.6em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
 }
+.ix-read {
+  margin-top: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: rgba(255,255,255,0.85);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255,255,255,0.3);
+  cursor: pointer;
+}
+.ix-label { color: rgba(255,255,255,0.85); }
+.ix-exhibitions { margin-top: 18px; color: rgba(255,255,255,0.42); }
+.ix-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 18px;
+}
+.ix-link {
+  padding: 0 0 2px;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.25);
+  background: none;
+  font: inherit;
+  color: rgba(255,255,255,0.85);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.ix-link:hover { color: #fff; border-color: #fff; }
 
-/* The pane reuses the project lightbox's layout builder so a project reads
-   the same wherever it opens. Undo the parts that only make sense in a modal:
-   the 82vh cap and the two inner scrollers. Inline, content just flows and
-   the pane itself scrolls. */
-.idx-content .plb-split { padding: 16px 24px 34px; }
-.idx-content .plb-col-images,
-.idx-content .plb-col-text {
-  max-height: none;
+.ix-media { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ix-lead[hidden], .ix-model[hidden] { display: none; }
+.ix-lead .plb-video-wrap { margin: 0; }
+.ix-lead .plb-video-wrap + .plb-video-wrap { margin-top: 10px; }
+.ix-hero, .ix-cell img {
   display: block;
+  width: 100%;
+  background: #141414;
+  cursor: zoom-in;
+  pointer-events: auto;
 }
-.idx-content .plb-left-panel,
-.idx-content .plb-model-panel,
-.idx-content .plb-right-panels {
-  overflow: visible;
-  direction: ltr;
-  padding-left: 0;
-  padding-right: 0;
+.ix-hero { height: auto; }
+.ix-model { aspect-ratio: 4 / 3; background: #111; }
+.ix-model canvas { width: 100% !important; height: 100% !important; display: block; }
+.ix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ix-cell img { aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
+.ix-cell-wide { grid-column: 1 / -1; }
+.ix-cell-wide img { aspect-ratio: auto; object-fit: contain; }
+
+@media (max-width: 960px) {
+  .ix-project { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ix-info { position: static; }
 }
 
-/* About project: profile image at half size */
-#desktop-list-view-content-about .plb-gallery img,
-#mobile-view-content-about .plb-gallery img,
+/* About in the project lightbox: profile image at half size */
 #project-lightbox[data-project="about"] .plb-gallery img {
   max-width: 50%;
   margin: 0 auto;
@@ -806,16 +872,16 @@ body.is-mobile #logo-mark { display: none; }
 }
 
 /* ─────────────────────────────────────────────
-   Mobile (#mobile-view, see js/list.js): a big wordmark with a menu button.
-   The menu is a full-screen year-grouped index; a chosen project replaces the
-   page below the wordmark.
+   Mobile (#mobile-view, see js/list.js): a slim sticky bar over the same
+   project document as the desktop list view, stacked. The index opens as a
+   full-screen menu under the bar.
 
    The .is-mobile class is set once at load rather than by a media query, so
    an orientation change can't flip the layout mid-session.
    ───────────────────────────────────────────── */
 #mobile-view { display: none; }
 
-body.is-mobile { overflow: auto; }
+body.is-mobile { overflow: auto; user-select: text; }
 body.is-mobile #canvas-root,
 body.is-mobile #desktop-list-view,
 body.is-mobile #project-lightbox,
@@ -824,80 +890,39 @@ body.is-mobile #top-left-stack { display: none !important; }
 body.is-mobile #mobile-view {
   display: block;
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
+  inset: 0;
   overflow-y: auto;
   background: #0a0a0a;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 64px;
 }
 body.is-mobile #mobile-view.menu-open { overflow: hidden; }
-/* The menu's z-index only counts inside #mobile-view's own stacking context,
-   so it can't rise above the (body-level) footer — hide the footer instead. */
-#mobile-view.menu-open ~ #site-footer { display: none; }
 
-.m-head {
-  padding: 18px 20px 0;
+.m-bar {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  background: #0a0a0a;
 }
-.m-mark {
-  display: block;
-  padding: 0;
+.m-bar-mark {
+  padding: 6px 0;
   border: none;
   background: none;
-  font-family: inherit;
-  text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.m-mark-img {
-  display: block;
-  width: min(68vw, 280px);
-  height: auto;
-  margin-top: 6px;
-  opacity: 0.75;
-  filter: invert(1);
-}
-.m-tagline {
-  display: block;
-  max-width: 62vw;
-  margin-top: 10px;
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  line-height: 1.45;
-  color: rgba(255,255,255,0.52);
-}
-
-.m-nav { display: flex; gap: 22px; margin-top: 18px; }
-.m-dot {
-  position: relative;
-  display: inline-block;
-  width: 8px; height: 8px;
-  margin-right: 8px;
-  vertical-align: 1px;
-  border-radius: 50%;
-  background: currentColor;
-  transition: transform 0.25s ease, background 0.2s ease;
-}
-.m-dot::before, .m-dot::after {
-  content: '';
-  position: absolute;
-  left: -2px; right: -2px; top: 3px;
-  height: 2px;
-  background: currentColor;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-.m-dot::before { transform: rotate(45deg); }
-.m-dot::after  { transform: rotate(-45deg); }
-.is-open .m-dot { background: transparent; transform: rotate(90deg); }
-.is-open .m-dot::before, .is-open .m-dot::after { opacity: 1; }
-
-.m-nav-item {
-  padding: 4px 0;
+.m-bar-mark img { display: block; height: 13px; width: auto; filter: invert(1); opacity: 0.9; }
+.m-bar-btn {
+  padding: 8px 0 8px 16px;
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 16px;
-  text-transform: lowercase;
+  font-size: 15px;
   color: #fff;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -905,122 +930,75 @@ body.is-mobile #mobile-view.menu-open { overflow: hidden; }
 
 .m-menu {
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 52px; left: 0; right: 0; bottom: 0;
   z-index: 60;
   overflow-y: auto;
   background: #0a0a0a;
 }
 .m-menu[hidden] { display: none; }
-.m-menu .idx { padding: 28px 20px 64px; overflow: visible; }
-.m-menu .idx-year { margin-bottom: 6px; font-size: 18px; }
+.m-menu .idx { padding: 24px 20px 64px; overflow: visible; }
+.m-menu .idx-year {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(255,255,255,0.4);
+}
 .m-menu .idx-item {
-  padding: 3px 0 3px 18px;
-  text-indent: -18px;
-  font-size: 18px;
-  line-height: 1.3;
-  color: rgba(255,255,255,0.82);
+  padding: 3px 0;
+  text-indent: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: #fff;
 }
-.m-menu .idx-item.active { color: #fff; font-weight: 600; }
+.m-menu .idx-item.active { font-weight: 400; color: #fff; }
+.m-menu .idx-item.active::after { content: ' \2190'; color: rgba(255,255,255,0.45); }
 .m-menu .idx-group + .idx-group { margin-top: 26px; }
-.m-menu .idx-extras .idx-item { text-transform: none; }
+.m-menu .idx-extras { margin-top: 44px !important; }
+.m-menu .idx-extras .idx-item { font-size: 16px; color: rgba(255,255,255,0.7); }
 
-.m-main { padding: 28px 20px 0; }
-
-
-/* Home feed: one edge-to-edge hero per project, title and year underneath. */
-.m-feed { margin: 24px 0 0; }
-.m-card {
-  display: block;
-  width: 100%;
-  margin: 0 0 36px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+/* The document, stacked. */
+#mobile-view .ix-doc { overflow: visible; padding: 0 20px; }
+.m-intro { padding: 36px 0 64px; }
+.m-intro-text {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #fff;
 }
-.m-card-img {
-  display: block;
-  width: 100%;
+#mobile-view .ix-project {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 80px;
+  scroll-margin-top: 52px;
+}
+#mobile-view .ix-info { position: static; font-size: 15px; line-height: 1.55; }
+#mobile-view .ix-title {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  padding-bottom: 14px;
+}
+#mobile-view .ix-grid, #mobile-view .ix-media { gap: 6px; }
+.m-about-img { display: block; width: 50%; margin-top: 20px; }
+
+/* Footer: at the end of the document rather than floating over it. */
+body.is-mobile #site-footer {
+  position: static;
   height: auto;
-  min-height: 56vw;
-  background: #141414;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 20px;
+  padding: 24px 20px 40px;
+  border-top: 1px solid rgba(255,255,255,0.1);
 }
-.m-card-cap {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0 0;
-  font-size: 15px;
-  line-height: 1.3;
-  color: #ddd;
-}
-.m-card-year { flex-shrink: 0; color: rgba(255,255,255,0.45); }
+body.is-mobile .footer-socials a,
+body.is-mobile .footer-copy,
+body.is-mobile .footer-impressum { font-size: 12px; color: rgba(255,255,255,0.45); }
 
-#mobile-view .idx-title { padding: 0; font-size: 20px; margin-bottom: 14px; }
-#mobile-view .idx-content { font-size: 14px; }
-#mobile-view .idx-content .plb-split { padding: 0 0 34px; }
-
-/* Project page order: hero (or video), text, then the remaining images.
-   The column wrappers dissolve so everything orders as siblings of .plb-split. */
-#mobile-view .plb-split { display: flex; flex-direction: column; gap: 6px; }
-#mobile-view .plb-col-images,
-#mobile-view .plb-left-panel,
-#mobile-view .plb-gallery { display: contents; }
-#mobile-view .plb-gallery-item,
-#mobile-view .plb-video-wrap { order: 2; flex-shrink: 0; }
-#mobile-view .plb-video-wrap,
-#mobile-view .plb-gallery-item:first-child { order: 0; }
-#mobile-view .has-video .plb-gallery-item:first-child { order: 2; }
-#mobile-view .plb-col-text { order: 1; }
-#mobile-view .m-more { order: 3; }
-
-/* One image per row, inset like the title, uncropped. */
-#mobile-view .plb-gallery-item,
-#mobile-view .plb-gallery-item.img-landscape,
-#mobile-view .plb-gallery-item.img-portrait,
-#mobile-view .plb-gallery-item.img-full-row { aspect-ratio: auto; }
-#mobile-view .plb-gallery img { width: 100%; height: auto; object-fit: contain; }
-#mobile-view .plb-col-text { margin: 16px 0 22px; }
-
-.m-meta { margin: -8px 0 16px; font-size: 13px; color: rgba(255,255,255,0.5); }
-
-/* Teaser: a few lines of text until "Read more". */
-.m-text-collapsed .plb-text-body {
-  max-height: 4.8em;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 55%, transparent);
-          mask-image: linear-gradient(#000 55%, transparent);
-}
-.m-text-collapsed .plb-detail-row,
-.m-text-collapsed .plb-left-tabs { display: none; }
-.m-gallery-collapsed .m-extra { display: none; }
-
-.m-read, .m-more {
-  display: block;
-  padding: 10px 0;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 14px;
-  color: #ddd;
-  cursor: pointer;
-}
-.m-more { width: 100%; margin: 6px 0 0; border: 1px solid rgba(255,255,255,0.18); }
-
-.m-next { margin-top: 56px; }
-.m-next-label {
-  margin-bottom: 10px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
-}
-.m-next .m-card { margin: 0; }
-.m-next .m-card-cap { padding: 14px 0; font-size: 20px; border-top: 1px solid rgba(255,255,255,0.18); }
 
 /* ─────────────────────────────────────────────
    Footer
