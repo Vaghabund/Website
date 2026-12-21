@@ -86,7 +86,7 @@ async function initDesktop() {
   //   lightbox.js — wires all lightbox close buttons during its own evaluation.
   const [
     ,                                                    // canvas.js — side effects only
-    { fetchDetail, stripMd },                            // utils.js
+    { fetchDetail, stripMd, NO_STALE },                  // utils.js
     { buildProjectNode, registerProjectData },           // nodes.js
     ,                                                    // lightbox.js — side effects only
     { initViewSwitch },                                  // view-switch.js
@@ -116,7 +116,7 @@ async function initDesktop() {
       const textBodies = await Promise.all(textDefs.map(async t => {
         const file = t.file || 'description.md';
         try {
-          const txt = await fetch(`${baseDir}/${file}`).then(r => r.ok ? r.text() : null);
+          const txt = await fetch(`${baseDir}/${file}`, NO_STALE).then(r => r.ok ? r.text() : null);
           return { label: t.label || 'Overview', body: txt ? stripMd(txt) : null };
         } catch { return { label: t.label || 'Overview', body: null }; }
       }));

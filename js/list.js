@@ -17,7 +17,7 @@
 // ─────────────────────────────────────────────
 
 import PROJECTS                   from '../projects.js';
-import { stripMd, fetchDetail }   from './utils.js';
+import { stripMd, fetchDetail, NO_STALE } from './utils.js';
 import { el }                     from './dom.js';
 import { createVideoWrap, openImgLb } from './lightbox.js';
 
@@ -35,7 +35,7 @@ async function loadProject(p) {
     : [{ file: 'description.md', label: 'Overview' }];
   const texts = (await Promise.all(textDefs.map(async t => {
     try {
-      const raw = await fetch(base + (t.file || 'description.md')).then(r => r.ok ? r.text() : null);
+      const raw = await fetch(base + (t.file || 'description.md'), NO_STALE).then(r => r.ok ? r.text() : null);
       return raw ? { label: t.label || 'Overview', body: stripMd(raw) } : null;
     } catch { return null; }
   }))).filter(Boolean);

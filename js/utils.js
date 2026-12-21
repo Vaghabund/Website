@@ -4,6 +4,12 @@
 // Used by both the mobile and desktop paths.
 // ─────────────────────────────────────────────
 
+// Fetch option for the project text files (detail.md, description.md…).
+// GitHub Pages lets browsers reuse them for 10 minutes, so right after a
+// push a visitor could get an old image list that points at deleted files.
+// 'no-cache' revalidates every time: unchanged files cost a tiny 304.
+export const NO_STALE = { cache: 'no-cache' };
+
 export function stripMd(txt) {
   return txt
     .replace(/^---[\s\S]*?---\s*/m, '')
@@ -18,7 +24,7 @@ export function stripMd(txt) {
 
 export async function fetchMdBody(id) {
   try {
-    const txt = await fetch(`media/projects/${id}/description.md`).then(r => r.ok ? r.text() : null);
+    const txt = await fetch(`media/projects/${id}/description.md`, NO_STALE).then(r => r.ok ? r.text() : null);
     return txt ? stripMd(txt) : null;
   } catch { return null; }
 }
@@ -85,7 +91,7 @@ export function toThumb(src) {
 
 export async function fetchDetail(id) {
   try {
-    const txt = await fetch(`media/projects/${id}/detail.md`).then(r => r.ok ? r.text() : null);
+    const txt = await fetch(`media/projects/${id}/detail.md`, NO_STALE).then(r => r.ok ? r.text() : null);
     return txt ? parseFrontmatter(txt) : {};
   } catch { return {}; }
 }
