@@ -104,7 +104,7 @@ html, body {
 
 /* Below this the wordmark plus its tagline reaches the centred mark, and the
    tagline also starts wrapping to a second line — which would push the header
-   past the 56px strip the list scrolls under. Drop the tagline; it is the
+   to a second row and crowd the list content below. Drop the tagline; it is the
    most expendable part of the header. Once it is gone the wordmark is only
    ~230px, which clears the mark all the way down to the 600px mobile
    breakpoint, so no further steps are needed. */
@@ -218,18 +218,6 @@ body.list-view #canvas-root {
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.35s ease, visibility 0s linear 0.35s;
-}
-
-/* The detail pane scrolls up through the top 56px; this masks the strip so
-   it never shows above the site header and toggle (z 40/41). */
-body.list-view::before {
-  content: '';
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: 56px;
-  background: #0a0a0a;
-  z-index: 13;
-  pointer-events: none;
 }
 
 /* ── Index: year headings over uppercase titles ─────────────────────────── */
@@ -510,6 +498,14 @@ body.is-mobile #logo-mark { display: none; }
   transition: opacity 0.2s;
 }
 .image-stack .node-preview-video.is-playing { opacity: 1; }
+
+/* Hover image preview — for nodes without a clip, another project image */
+.image-stack .node-preview-img {
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.image-stack .node-preview-img.is-shown { opacity: 1; }
 
 /* Stack layers — ghost nodes behind the main card, offset down-right */
 .node-stack-layer {

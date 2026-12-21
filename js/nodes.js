@@ -140,6 +140,28 @@ function bindVideoPreview(nodeEl, stack, src) {
   });
 }
 
+// ── Hover image preview ───────────────────────────────────────────────────
+// For nodes without a preview clip: crossfades to another of the project's
+// images while hovered. Like the video, it is only fetched on first hover.
+function bindImagePreview(nodeEl, stack, src) {
+  let img = null;
+  nodeEl.addEventListener('mouseenter', () => {
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'node-preview-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.addEventListener('load', () => {
+        if (nodeEl.matches(':hover')) img.classList.add('is-shown');
+      });
+      img.src = src;
+      stack.appendChild(img);
+    }
+    if (img.complete && img.naturalWidth) img.classList.add('is-shown');
+  });
+  nodeEl.addEventListener('mouseleave', () => img?.classList.remove('is-shown'));
+}
+
 // ── Project card ──────────────────────────────────────────────────────────
 // Single draggable card per project on the canvas; click opens the project
 // lightbox with the full tabbed overview.
@@ -172,7 +194,12 @@ export function buildProjectNode(p, detail, texts, images) {
   if (imageSrcs.length > 1) stack.appendChild(el('div', 'image-count', String(imageSrcs.length)));
   content.appendChild(stack);
 
-  if (detail._resolvedPreview) bindVideoPreview(nodeEl, stack, detail._resolvedPreview);
+  if (detail._resolvedPreview) {
+    bindVideoPreview(nodeEl, stack, detail._resolvedPreview);
+  } else {
+    const alt = imageSrcs.find(s => s !== heroSrc);
+    if (alt) bindImagePreview(nodeEl, stack, toThumb(alt));
+  }
 
   nodeEl.addEventListener('click', e => {
     if (e.target.closest('.node-bar')) return;
