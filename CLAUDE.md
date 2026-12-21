@@ -15,8 +15,9 @@ want them, but everything you need to know is here.
 
 2. **Write the two text files** (all plain files, no frontmatter except
    `detail.md`):
-   - `description.md` — prose shown in the project's text lightbox. Plain
-     paragraphs; markdown formatting is stripped before display.
+   - `description.md` — prose shown in the project lightbox and the list
+     view. Plain paragraphs; markdown formatting is stripped before display.
+     Don't start it with a heading that repeats the project title.
    - `detail.md` — YAML-ish frontmatter, see field reference below.
 
 3. **Add images.** Drop raw `.png`/`.jpg`/`.jpeg` files straight into
@@ -35,13 +36,13 @@ want them, but everything you need to know is here.
      not yet listed there.
    Requires `sharp` (`npm install` pulls it in as a devDependency).
 
-4. **Optional media that lives outside the repo:** videos are large, so the existing projects host them externally (R2 in
-   the examples below) and only store the URL in `detail.md`. Do the same
-   unless the file is small.
+4. **Optional media that lives outside the repo:** videos are large, so the
+   existing projects host them externally (R2) and only store the URL in
+   `detail.md`. Do the same unless the file is small.
 
 5. **Register the project** in [projects.js](projects.js): add
    `{ id: '<slug>', title: '...', x: 0, y: 0 }` (`x`/`y` of `0,0` means
-   auto-placed on the spiral; only set real coordinates to pin a fixed spot).
+   auto-placed on the ring; only set real coordinates to pin a fixed spot).
 
 6. Commit.
 

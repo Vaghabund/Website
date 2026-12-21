@@ -17,7 +17,7 @@ texts:
   - file: description.md
     label: "Overview"
 images:
-  - images/c4d2gs_diagram.webp
+  - images/c4d2gs-diagram.webp
   - images/banner.webp
   - images/comparison.webp
   - images/plugin-panel.webp

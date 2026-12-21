@@ -1,28 +1,3 @@
----
-title: Operational Analysis of Photogrammetry
-subtitle: Master Thesis
-year: "2025"
-category: Photogrammetry
-tags:
-  - photogrammetry
-  - TouchDesigner
-  - Python
-  - computervision
-  - 3Dprinting
-thumbnail: images/masterpraesi-02.png
-hero: images/masterpraesi-03.png
-image: images/masterpraesi-01.png
-model3D: ""
-technologies:
-  - TouchDesigner
-  - Python
-  - ORB-SLAM3
-  - SfM
-liveUrl: ""
-timeline: 6 months
-role: Master Student
----
-
 **Tracing the Transductive** | Master's Thesis, Universität der Künste Berlin & TU Berlin
 
 Photogrammetry has become invisible infrastructure, embedded in Google Maps, autonomous navigation, and biometric surveillance. We depend on it to make sense of space, yet its workings remain opaque. This project opens the black box of algorithmic image processing, investigating not what photogrammetry produces, but how it actively constructs spatial knowledge through a network of interdependent algorithmic choices. Rather than treating photogrammetry as a neutral tool, the research positions it as an active mediator that shapes both the technical processes and the world it measures.

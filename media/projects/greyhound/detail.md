@@ -10,8 +10,8 @@ videos:
   - "https://pub-b7e89c5a97934958a56ec645d4696d9d.r2.dev/projects/greyhound/videos/greyhound.webm"
 preview: "preview.mp4"
 images:
-  - images/greyhound_2.webp
-  - images/greyhound_1.webp
-  - images/greyhound_3.webp
-  - images/greyhound_4.webp
+  - images/greyhound-02.webp
+  - images/greyhound-01.webp
+  - images/greyhound-03.webp
+  - images/greyhound-04.webp
 ---

@@ -740,8 +740,6 @@ body.is-mobile #logo-mark { display: none; }
   padding-right: 8px;
   margin-bottom: 0;
 }
-.plb-col-text .plb-text-block,
-.plb-col-text > .plb-detail-row,
 .plb-col-text .plb-detail-row {
   flex-shrink: 0;
 }
@@ -811,8 +809,7 @@ body.is-mobile #logo-mark { display: none; }
   gap: 10px;
 }
 .plb-gallery-single,
-#project-lightbox[data-project="greyhound"] .plb-gallery,
-#desktop-list-view-content-greyhound .plb-gallery {
+#project-lightbox[data-project="greyhound"] .plb-gallery {
   grid-template-columns: 1fr;
 }
 .plb-gallery-item {
@@ -837,15 +834,6 @@ body.is-mobile #logo-mark { display: none; }
   cursor: pointer;
 }
 .plb-right-panels { margin-bottom: 20px; }
-.plb-right-pane { }
-.plb-text-block + .plb-text-block { margin-top: 18px; }
-.plb-text-title {
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-caps);
-  text-transform: uppercase;
-  color: var(--fg-6);
-  margin-bottom: 7px;
-}
 .plb-text-body { white-space: pre-wrap; }
 .plb-text-body + .plb-detail-row { margin-top: 32px; }
 .plb-detail-row + .plb-detail-row { margin-top: 8px; }

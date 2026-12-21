@@ -6,11 +6,11 @@ themes:
   - critical-theory
 tools:
   - Blender
-  - Cinema4D
+  - Cinema 4D
   - NomadSculpt
   - Whisper
 links: []
-hero: images/photo_1_2026-05-17_20-34-07.webp
+hero: images/vision-of-the-hybrid-01.webp
 texts:
   - file: description.md
     label: "Overview"
@@ -20,9 +20,9 @@ preview: "preview.mp4"
 images:
   - images/poster-vision-text-opt-01.webp
   - images/poster-vision-text-opt-02.webp
-  - images/photo_1_2026-05-17_20-34-07.webp
-  - images/photo_2_2026-05-17_20-34-07.webp
-  - images/photo_3_2026-05-17_20-34-07.webp
+  - images/vision-of-the-hybrid-01.webp
+  - images/vision-of-the-hybrid-02.webp
+  - images/vision-of-the-hybrid-03.webp
 exhibitions:
   - "Re/Embodied Data, 2025"
   - "UdK Rundgang, 2024"

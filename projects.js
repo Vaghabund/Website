@@ -10,7 +10,7 @@
 //
 // FIELDS:
 //   id       — matches the media/projects/<id>/ folder name exactly
-//   title    — displayed in the title node
+//   title    — shown on the canvas node, in the list view and the lightbox
 //   x, y     — canvas anchor (0,0 = auto-placed on the ring; non-zero = pinned)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -19,7 +19,7 @@ const PROJECTS = [
     // The bio. Never placed on the canvas and never given a list row on
     // desktop — it is opened from the top-bar "about" link (see
     // js/view-switch.js), so it carries no x/y. Mobile, which has no project
-    // lightbox, still shows it as the last accordion row.
+    // lightbox, shows it as the closing About section of the page.
     id: 'about',
     title: 'Joel Tenenberg',
   },

@@ -86,7 +86,7 @@ export function createVideoWrap(src, { silent = false, poster = null } = {}) {
 }
 
 // ── Shared desktop two-column layout builder ──────────────────────────────
-// Used by both the project lightbox and the desktop list-view accordion.
+// Builds the project lightbox body: images left, text and details right.
 export function buildDesktopProjectLayout(container, { project, detail, texts, images, linear = false }) {
   const hasDetail = !!(detail.year || detail.tools?.length || detail.links?.length || detail.exhibitions?.length);
 
@@ -94,7 +94,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
     if (!hasDetail) return;
     [
       detail.year      && ['Year',      detail.year],
-      detail.tools?.length && ['Tools', detail.tools.join(', ')],
+      detail.tools?.length && ['Tools', detail.tools.join(' · ')],
     ].filter(Boolean).forEach(([label, value]) => {
       const row = el('div', 'plb-detail-row');
       row.appendChild(el('div', 'plb-detail-label', label));
@@ -103,7 +103,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
     });
     if (detail.exhibitions?.length) {
       const row = el('div', 'plb-detail-row');
-      row.appendChild(el('div', 'plb-detail-label', 'Exhibited at'));
+      row.appendChild(el('div', 'plb-detail-label', 'Exhibited'));
       const value = el('div', 'plb-detail-value');
       detail.exhibitions.forEach((ex, i) => {
         value.appendChild(document.createTextNode(ex));

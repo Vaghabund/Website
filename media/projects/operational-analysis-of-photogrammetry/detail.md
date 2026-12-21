@@ -19,8 +19,8 @@ images:
   - images/masterpraesi-04.webp
   - images/keypoints.webp
   - images/matching.webp
-  - images/pointcoud.webp
-  - images/tower-jpeg.webp
+  - images/pointcloud.webp
+  - images/tower.webp
   - images/rundgang-01.webp
 exhibitions:
   - "Lange Nacht der Wissenschaften, 2025"
