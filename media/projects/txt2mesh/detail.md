@@ -17,7 +17,6 @@ texts:
 images:
   - images/txt2mesh-diagram.webp
   - images/dialog-batch-render.webp
-  - images/render-queue-live-status.webp
   - images/txt2mesh-workflow.webp
   - images/unreal-screenshot.webp
 ---

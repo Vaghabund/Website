@@ -20,7 +20,4 @@ images:
   - images/c4d2gs-diagram.webp
   - images/banner.webp
   - images/comparison.webp
-  - images/plugin-panel.webp
-  - images/render-preview.webp
-  - images/output-images.webp
 ---

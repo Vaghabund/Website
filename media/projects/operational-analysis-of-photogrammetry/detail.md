@@ -14,6 +14,7 @@ links:
     url: "media/projects/operational-analysis-of-photogrammetry/documents/map-of-operational-analysis.pdf"
 images:
   - images/masterpraesi-01.webp
+  - images/map-of-operational-analysis.webp
   - images/masterpraesi-02.webp
   - images/masterpraesi-03.webp
   - images/masterpraesi-04.webp
