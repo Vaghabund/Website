@@ -85,6 +85,28 @@ function lazyVideo(src, opts) {
   return wrap;
 }
 
+// ── Image grid ───────────────────────────────────────────────────────────
+// Images wider than 3:2 take a whole row, uncropped (.ix-cell-pano); the
+// rest pair up two per row. A run of paired images with an odd count ends in
+// one full-width cell (.ix-cell-wide) so no row is left half empty — unless
+// that image is portrait (.ix-cell-tall), which would get far too tall.
+const WIDE_RATIO = 1.5;
+
+function layoutGrid(cells) {
+  let run = [];
+  const close = () => {
+    const last = run[run.length - 1];
+    // A leftover portrait stays half width rather than blowing up to full height.
+    if (run.length % 2 && !last.classList.contains('ix-cell-tall')) last.classList.add('ix-cell-wide');
+    run = [];
+  };
+  cells.forEach(c => {
+    c.classList.remove('ix-cell-wide');
+    if (c.classList.contains('ix-cell-pano')) close(); else run.push(c);
+  });
+  close();
+}
+
 // ── Section builder ──────────────────────────────────────────────────────
 // Splits text into paragraphs; the first stays visible, the rest (and any
 // extra text tabs) fold behind "Read more".
@@ -203,12 +225,23 @@ function buildSection(data, { onModel } = {}) {
 
   if (rest.length) {
     const grid = el('div', 'ix-grid');
-    rest.forEach((src, i) => {
+    const cells = rest.map(src => {
       const cell = el('div', 'ix-cell');
-      if (i === rest.length - 1 && rest.length % 2) cell.classList.add('ix-cell-wide');
       cell.appendChild(img(src, ''));
       grid.appendChild(cell);
+      return cell;
     });
+    cells.forEach(cell => {
+      const i = cell.firstChild;
+      const mark = () => {
+        const ratio = i.naturalWidth / i.naturalHeight;
+        if (ratio > WIDE_RATIO) cell.classList.add('ix-cell-pano');
+        else if (ratio < 1) cell.classList.add('ix-cell-tall');
+        layoutGrid(cells);
+      };
+      if (i.complete && i.naturalWidth) mark(); else i.addEventListener('load', mark, { once: true });
+    });
+    layoutGrid(cells);
     media.appendChild(grid);
   }
 

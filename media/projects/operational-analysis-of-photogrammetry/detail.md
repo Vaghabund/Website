@@ -19,11 +19,9 @@ images:
   - images/masterpraesi-02.webp
   - images/masterpraesi-03.webp
   - images/masterpraesi-04.webp
-  - images/analysis.webp
   - images/keypoints.webp
   - images/matching.webp
   - images/pointcoud.webp
-  - images/ransacfilter.webp
   - images/tower-jpeg.webp
   - images/rundgang-01.webp
 exhibitions:

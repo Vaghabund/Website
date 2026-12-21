@@ -20,10 +20,7 @@ model: "models/banana.glb"
 images:
   - images/txt2mesh-diagram.webp
   - images/dialog-batch-render.webp
-  - images/dialog-two-button-ui.webp
   - images/render-queue-live-status.webp
-  - images/banana.webp
-  - images/prompt-enhancer.webp
   - images/txt2mesh-workflow.webp
   - images/unreal-screenshot.webp
 ---

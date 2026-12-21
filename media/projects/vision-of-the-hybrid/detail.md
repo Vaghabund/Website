@@ -22,8 +22,6 @@ preview: "preview.mp4"
 images:
   - images/poster-vision-text-opt-01.webp
   - images/poster-vision-text-opt-02.webp
-  - images/poster-vision-text-opt-03.webp
-  - images/poster-vision-text-opt-04.webp
   - images/photo_1_2026-05-17_20-34-07.webp
   - images/photo_2_2026-05-17_20-34-07.webp
   - images/photo_3_2026-05-17_20-34-07.webp

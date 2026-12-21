@@ -373,8 +373,8 @@ body.list-view::before {
   gap: 10px;
 }
 .ix-cell img { aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
-.ix-cell-wide { grid-column: 1 / -1; }
-.ix-cell-wide img { aspect-ratio: auto; object-fit: contain; }
+.ix-cell-wide, .ix-cell-pano { grid-column: 1 / -1; }
+.ix-cell-wide img, .ix-cell-pano img { aspect-ratio: auto; object-fit: contain; }
 
 @media (max-width: 960px) {
   .ix-project { grid-template-columns: minmax(0, 1fr); gap: 20px; }
