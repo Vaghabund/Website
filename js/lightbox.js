@@ -4,7 +4,6 @@
 
 import { projectDataById } from './state.js';
 import { el }              from './dom.js';
-import { mountInlineModel, disposeInlineModel } from './three-viewer.js';
 
 // ── Image lightbox ────────────────────────────────────────────────────────
 const lightbox = document.getElementById('lightbox');
@@ -88,7 +87,7 @@ export function createVideoWrap(src, { silent = false, poster = null } = {}) {
 
 // ── Shared desktop two-column layout builder ──────────────────────────────
 // Used by both the project lightbox and the desktop list-view accordion.
-export function buildDesktopProjectLayout(container, { project, detail, texts, images, modelSrc, linear = false }) {
+export function buildDesktopProjectLayout(container, { project, detail, texts, images, linear = false }) {
   const hasDetail = !!(detail.year || detail.role || detail.timeline || detail.tools?.length || detail.links?.length || detail.exhibitions?.length);
 
   function appendDetails(target) {
@@ -134,7 +133,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
   const left  = el('div', 'plb-col plb-col-images');
   const right = el('div', 'plb-col plb-col-text');
 
-  // Left: videos (above gallery) + gallery + optional model tab
+  // Left: videos (above gallery) + gallery
   const videos  = detail._resolvedVideos || [];
   const gallery = el('div', 'plb-left-panel');
   videos.forEach(src => gallery.appendChild(createVideoWrap(src, { silent: detail.silentVideos, poster: detail._resolvedPoster })));
@@ -200,27 +199,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
     }
   }
 
-  const modelPanel = modelSrc ? el('div', 'plb-left-panel plb-model-panel') : null;
-  if (modelSrc && images.length) {
-    const tabBar   = el('div', 'plb-left-tabs');
-    const imgTab   = el('button', 'plb-left-tab active', 'Images');
-    const modelTab = el('button', 'plb-left-tab', '3D Model');
-    imgTab.addEventListener('click', () => {
-      gallery.style.display = ''; modelPanel.style.display = 'none';
-      disposeInlineModel();
-      imgTab.classList.add('active'); modelTab.classList.remove('active');
-    });
-    modelTab.addEventListener('click', () => {
-      gallery.style.display = 'none'; modelPanel.style.display = '';
-      modelPanel.innerHTML = ''; mountInlineModel(modelSrc, modelPanel);
-      modelTab.classList.add('active'); imgTab.classList.remove('active');
-    });
-    tabBar.appendChild(imgTab); tabBar.appendChild(modelTab);
-    left.appendChild(tabBar);
-    modelPanel.style.display = 'none';
-  }
   left.appendChild(gallery);
-  if (modelPanel) left.appendChild(modelPanel);
 
   // Right: tabbed text + PDF panels, details pinned below
   const pdfLinks    = (detail.links || []).filter(l => l.url?.endsWith('.pdf'));
@@ -301,7 +280,7 @@ export function openProjectLb(projectId) {
   projectLb.classList.add('open');
 }
 
-function closePlb() { projectLb.classList.remove('open'); delete projectLb.dataset.project; disposeInlineModel(); }
+function closePlb() { projectLb.classList.remove('open'); delete projectLb.dataset.project; }
 document.getElementById('plb-close').onclick = closePlb;
 projectLb.addEventListener('click', e => { if (e.target === projectLb) closePlb(); });
 

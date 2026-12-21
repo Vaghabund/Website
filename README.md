@@ -1,6 +1,6 @@
 # Joel Tenenberg — Portfolio
 
-A canvas-based portfolio. Each project lives as a single draggable node on a pannable, zoomable canvas. Clicking a node opens a project lightbox with images, prose, detail fields, and an optional 3D model viewer.
+A canvas-based portfolio. Each project lives as a single draggable node on a pannable, zoomable canvas. Clicking a node opens a project lightbox with images, prose, and detail fields.
 
 No build step. Vanilla JS ES modules, single HTML file.
 
@@ -22,8 +22,7 @@ js/
   canvas.js         Pan, zoom, drag — desktop only
   nodes.js          Node builders, project card logic
   theme-lines.js    Hover-triggered project connection lines on the canvas
-  lightbox.js       Image lightbox, project lightbox, model viewer trigger
-  three-viewer.js   Three.js 3D model viewer (lazy-loaded)
+  lightbox.js       Image lightbox, project lightbox
   view-switch.js    Node canvas ⇄ project index toggle (a crossfade)
   list.js           Project index — every project in one scrolling document; scroll-spy index (desktop), sticky bar + menu (mobile)
   dom.js            DOM creation helpers
@@ -53,7 +52,7 @@ All stateful modules import from here. No side effects.
 | `INITIAL_ZOOM` | number | `0.8` |
 | `state` | object | Live mutable state: `zoom`, `pan {x,y}` |
 | `canvasRoot` | Element | `#canvas-root` |
-| `projectDataById` | object | `id → { project, detail, texts, images, hasDetail, modelSrc }` |
+| `projectDataById` | object | `id → { project, detail, texts, images, hasDetail }` |
 | `projectNodeById` | object | `id → DOM element` |
 
 ---
@@ -85,7 +84,7 @@ Desktop only. No exports — all side effects run at module evaluation.
 | Export | Description |
 |---|---|
 | `makeNode(cls, label, w, h, options)` → `{nodeEl, content}` | Creates a draggable/resizable node shell with a title bar and body div. `options.resizable` (default true), `options.aspect` for locked ratio. |
-| `registerProjectData(p, detail, texts, images)` | Resolves `modelSrc`/`hasDetail` and stores the entry in `projectDataById` — everything `openProjectLb()` needs, with no canvas node. Used directly for `about`. |
+| `registerProjectData(p, detail, texts, images)` | Resolves `hasDetail` and stores the entry in `projectDataById` — everything `openProjectLb()` needs, with no canvas node. Used directly for `about`. |
 | `buildProjectNode(p, detail, texts, images)` | Calls `registerProjectData`, then creates the project card on the canvas. Shows first image as thumbnail + image count badge. Click opens project lightbox. Registers in `projectNodeById`. |
 
 Internals:
@@ -106,19 +105,7 @@ Project lightbox layout:
 - Desktop (≥860px): two-column — images left, text + detail fields right.
 - Mobile (<860px): single column, images then text.
 - Detail fields rendered: year, role, timeline, tools, links (from `detail.md` frontmatter).
-- If `modelSrc` is set, an "3D Model" tab swaps the gallery for an inline viewer via `mountInlineModel()`.
 - All lightboxes close on Escape. Close buttons wired at module load.
-
----
-
-### `js/three-viewer.js` — 3D model viewer
-| Export | Description |
-|---|---|
-| `loadThree()` | Lazy-loads and caches Three.js + GLTFLoader + OrbitControls. Returns promise. |
-| `mountInlineModel(src, container)` | Creates a WebGL renderer in `container`, loads the .glb, starts the render loop. Mounted in the project lightbox's left column behind a "3D Model" tab. |
-| `disposeInlineModel()` | Cancels the animation frame and disposes the renderer. Called when the tab is switched away or the lightbox closes. |
-
-Scene setup: perspective camera 45°, ambient light 1.5 + two directional lights (2.5 and 1.0), OrbitControls with auto-rotate (0.8°/frame), damping 0.07, zoom enabled, pan disabled. Model is auto-centred and scaled to fit (2.2× bounding sphere). Tone mapping: ACES filmic, exposure 1.4, sRGB output.
 
 ---
 
@@ -128,7 +115,7 @@ Scene setup: perspective camera 45°, ambient light 1.5 + two directional lights
 | `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and the project document in `#desktop-list-view`; returns `{ activateDefault }`, which fills the document on the list's first visit. |
 | `buildMobileList()` | Mobile. Builds the sticky bar, full-screen menu, intro, project document, About section and footer in `#mobile-view`. |
 
-Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year · role, tools, timeline, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. A project with a `model` gets a "View 3D model" link that swaps the lead media for the inline viewer; only one viewer runs at a time. Videos play only while on screen.
+Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year · role, tools, timeline, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. Videos play only while on screen.
 
 **Desktop** — the year-grouped index (`.idx`) on the left follows the scroll (scroll-spy); clicking a title scrolls to it. The text column is sticky beside the media; below 960px the two stack. The bio stays behind the top-bar `#about-link` (project lightbox).
 
@@ -209,9 +196,8 @@ Array of `{ id, title, x, y }`. `x` and `y` are set to 0 for auto-placed project
 | File | Purpose |
 |---|---|
 | `description.md` | Prose shown in the project lightbox. Any length; markdown is stripped before display. |
-| `detail.md` | YAML frontmatter: `year`, `role`, `timeline`, `tools` (array), `links` (array of `{label, url}`), `images` (array of paths), `model` (glb path), `texts` (array of `{file, label}`). |
+| `detail.md` | YAML frontmatter: `year`, `role`, `timeline`, `tools` (array), `links` (array of `{label, url}`), `images` (array of paths), `texts` (array of `{file, label}`). |
 | `images/*.webp` | Project images. First image = thumbnail on the canvas node. |
-| `models/*.glb` | Optional 3D model file. |
 | `documents/` | Optional PDFs or downloads linked from `detail.md`. |
 
 ---

@@ -16,7 +16,6 @@ tools:
 texts:
   - file: description.md
     label: "Overview"
-model: "models/banana.glb"
 images:
   - images/txt2mesh-diagram.webp
   - images/dialog-batch-render.webp

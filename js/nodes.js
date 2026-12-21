@@ -97,18 +97,12 @@ export function makeNode(cls, label, w, h, { resizable = true, aspect = null } =
 // gets a canvas node. "about" is registered but never built as a node — it's
 // reached through the top-bar link instead (see js/view-switch.js).
 export function registerProjectData(p, detail, texts, images) {
-  const modelSrc = detail.model
-    ? (/^https?:\/\//i.test(detail.model) || detail.model.startsWith('media/')
-        ? detail.model
-        : `media/projects/${p.id}/${detail.model}`)
-    : null;
-
   const hasDetail = !!(detail.year || detail.role || detail.timeline || detail.tools?.length || detail.links?.length);
 
   projectDataById[p.id] = {
     project: p, detail, texts,
     images: images.length ? images : [],
-    hasDetail, modelSrc,
+    hasDetail,
   };
   return projectDataById[p.id];
 }

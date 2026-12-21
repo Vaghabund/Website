@@ -14,5 +14,4 @@ images:
 texts:
   - file: description.md
     label: "Overview"
-model: "models/object.glb"
 ---

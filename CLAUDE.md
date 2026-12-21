@@ -35,8 +35,7 @@ want them, but everything you need to know is here.
      not yet listed there.
    Requires `sharp` (`npm install` pulls it in as a devDependency).
 
-4. **Optional media that lives outside the repo:** videos and 3D models
-   (`.glb`) are large, so the existing projects host them externally (R2 in
+4. **Optional media that lives outside the repo:** videos are large, so the existing projects host them externally (R2 in
    the examples below) and only store the URL in `detail.md`. Do the same
    unless the file is small.
 
@@ -64,7 +63,6 @@ files that actually exist.
 | `preview` | URL or path | short muted looping clip (`.webm`/`.mp4`) that plays over the node's image on canvas hover; fetched on first hover only, so keep it small. Omit for no preview |
 | `texts` | list of `{file, label}` | extra text tabs beyond `description.md`; omit to default to a single "Overview" tab from `description.md` |
 | `videos` | list of URLs | usually external-hosted |
-| `model` | URL or path | `.glb` for the 3D viewer; usually external-hosted |
 | `poster` | path | poster image for the first video |
 | `silentVideos` | bool | mute autoplay videos |
 | `exhibitions` | list of strings | shown/printed history, e.g. `"UdK Rundgang, 2025"` |

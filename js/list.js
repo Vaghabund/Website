@@ -20,7 +20,6 @@ import PROJECTS                   from '../projects.js';
 import { stripMd, fetchDetail }   from './utils.js';
 import { el }                     from './dom.js';
 import { createVideoWrap, openImgLb } from './lightbox.js';
-import { mountInlineModel, disposeInlineModel } from './three-viewer.js';
 
 const isAbsolute = u => /^https?:\/\//i.test(u) || u.startsWith('media/');
 const ARROW_OUT  = '↗'; // ↗
@@ -47,7 +46,6 @@ async function loadProject(p) {
     hero:   detail.hero ? resolve(detail.hero) : null,
     videos: (detail.videos || []).map(resolve),
     poster: detail.poster ? resolve(detail.poster) : null,
-    model:  detail.model ? resolve(detail.model) : null,
   };
 }
 
@@ -140,7 +138,7 @@ function buildText({ texts }) {
   return wrap;
 }
 
-function buildSection(data, { onModel } = {}) {
+function buildSection(data) {
   const { p, detail, images, videos } = data;
   const section = el('article', 'ix-project');
   section.id = `p-${p.id}`;
@@ -174,12 +172,6 @@ function buildSection(data, { onModel } = {}) {
     a.textContent = `${l.label} ${l.url.endsWith('.zip') ? '↓' : ARROW_OUT}`;
     links.appendChild(a);
   });
-  let modelBtn = null;
-  if (data.model) {
-    modelBtn = el('button', 'ix-link', 'View 3D model');
-    modelBtn.type = 'button';
-    links.appendChild(modelBtn);
-  }
   if (links.childNodes.length) info.appendChild(links);
 
   // ── Media column ──
@@ -205,23 +197,6 @@ function buildSection(data, { onModel } = {}) {
     rest = images.filter(s => s !== heroSrc);
   }
   if (lead.childNodes.length) media.appendChild(lead);
-
-  if (modelBtn) {
-    const stage = el('div', 'ix-model');
-    stage.hidden = true;
-    media.insertBefore(stage, media.firstChild);
-    let open = false;
-    modelBtn.addEventListener('click', () => {
-      open = !open;
-      onModel?.(open ? section : null);
-      stage.hidden = !open;
-      lead.hidden = open;
-      modelBtn.textContent = open ? 'Close 3D model' : 'View 3D model';
-      if (open) { stage.innerHTML = ''; mountInlineModel(data.model, stage); }
-      else      { disposeInlineModel(); stage.innerHTML = ''; }
-    });
-    section._closeModel = () => { if (open) modelBtn.click(); };
-  }
 
   if (rest.length) {
     const grid = el('div', 'ix-grid');
@@ -283,12 +258,7 @@ function buildIndexNav(groups, onSelect, extras = []) {
 async function buildDocument(doc, groups) {
   const ordered = groups.flatMap(g => g.projects);
   const datas = await Promise.all(ordered.map(p => loadProject(p).catch(err => { console.error(err); return null; })));
-  let openModelIn = null;
-  const onModel = section => {
-    if (openModelIn && openModelIn !== section) openModelIn._closeModel?.();
-    openModelIn = section;
-  };
-  const sections = datas.filter(Boolean).map(d => buildSection(d, { onModel }));
+  const sections = datas.filter(Boolean).map(d => buildSection(d));
   doc.append(...sections);
   return sections;
 }

@@ -40,5 +40,5 @@ export const canvasRoot   = document.getElementById('canvas-root');
 
 // ── Node tracking maps ────────────────────────────────────────────────────
 // Mutated by nodes.js.
-export const projectDataById = {}; // id → { project, detail, texts, images, hasDetail, modelSrc }
+export const projectDataById = {}; // id → { project, detail, texts, images, hasDetail }
 export const projectNodeById = {}; // id → DOM element

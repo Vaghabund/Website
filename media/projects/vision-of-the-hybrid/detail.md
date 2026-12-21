@@ -30,5 +30,4 @@ exhibitions:
   - "UdK Rundgang, 2024"
 videos:
   - "https://pub-b7e89c5a97934958a56ec645d4696d9d.r2.dev/projects/vision-of-the-hybrid/videos/final-subbed-2.mp4"
-model: "https://pub-b7e89c5a97934958a56ec645d4696d9d.r2.dev/projects/vision-of-the-hybrid/models/visionofthehybrid-model.glb"
 ---
