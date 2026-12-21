@@ -104,7 +104,7 @@ Internals:
 Project lightbox layout:
 - Desktop (≥860px): two-column — images left, text + detail fields right.
 - Mobile (<860px): single column, images then text.
-- Detail fields rendered: year, role, timeline, tools, links (from `detail.md` frontmatter).
+- Detail fields rendered: year, tools, links (from `detail.md` frontmatter).
 - All lightboxes close on Escape. Close buttons wired at module load.
 
 ---
@@ -115,7 +115,7 @@ Project lightbox layout:
 | `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and the project document in `#desktop-list-view`; returns `{ activateDefault }`, which fills the document on the list's first visit. |
 | `buildMobileList()` | Mobile. Builds the sticky bar, full-screen menu, intro, project document, About section and footer in `#mobile-view`. |
 
-Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year · role, tools, timeline, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. Videos play only while on screen.
+Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year, tools, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. Videos play only while on screen.
 
 **Desktop** — the year-grouped index (`.idx`) on the left follows the scroll (scroll-spy); clicking a title scrolls to it. The text column is sticky beside the media; below 960px the two stack. The bio stays behind the top-bar `#about-link` (project lightbox).
 
@@ -196,7 +196,7 @@ Array of `{ id, title, x, y }`. `x` and `y` are set to 0 for auto-placed project
 | File | Purpose |
 |---|---|
 | `description.md` | Prose shown in the project lightbox. Any length; markdown is stripped before display. |
-| `detail.md` | YAML frontmatter: `year`, `role`, `timeline`, `tools` (array), `links` (array of `{label, url}`), `images` (array of paths), `texts` (array of `{file, label}`). |
+| `detail.md` | YAML frontmatter: `year`, `tools` (array), `links` (array of `{label, url}`), `images` (array of paths), `texts` (array of `{file, label}`). |
 | `images/*.webp` | Project images. First image = thumbnail on the canvas node. |
 | `documents/` | Optional PDFs or downloads linked from `detail.md`. |
 

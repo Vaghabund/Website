@@ -149,11 +149,8 @@ function buildSection(data) {
   info.appendChild(el('h2', 'ix-title', p.title));
 
   const meta = el('div', 'ix-meta');
-  const role = detail.role && detail.role !== '—' ? detail.role : '';
-  const first = [detail.year, role].filter(Boolean).join(' · ');
-  if (first) meta.appendChild(el('div', 'ix-meta-main', first));
+  if (detail.year) meta.appendChild(el('div', 'ix-meta-main', detail.year));
   if (detail.tools?.length) meta.appendChild(el('div', '', detail.tools.join(' · ')));
-  if (detail.timeline) meta.appendChild(el('div', '', detail.timeline));
   if (meta.childNodes.length) info.appendChild(meta);
 
   if (data.texts.length) info.appendChild(buildText(data));
@@ -350,7 +347,6 @@ export async function buildMobileList() {
     about.dataset.id = 'about';
     const info = el('div', 'ix-info');
     info.appendChild(el('h2', 'ix-title', 'About'));
-    if (aboutData.detail.role) info.appendChild(el('div', 'ix-meta', aboutData.detail.role));
     if (aboutData.images[0]) {
       const pic = el('img', 'm-about-img');
       pic.src = aboutData.images[0]; pic.alt = 'Joel Tenenberg'; pic.loading = 'lazy';

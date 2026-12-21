@@ -1,7 +1,5 @@
 ---
 year: "2025"
-role: ""
-timeline: ""
 themes:
   - generative-ai
 tools:

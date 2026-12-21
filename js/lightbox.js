@@ -88,14 +88,12 @@ export function createVideoWrap(src, { silent = false, poster = null } = {}) {
 // ── Shared desktop two-column layout builder ──────────────────────────────
 // Used by both the project lightbox and the desktop list-view accordion.
 export function buildDesktopProjectLayout(container, { project, detail, texts, images, linear = false }) {
-  const hasDetail = !!(detail.year || detail.role || detail.timeline || detail.tools?.length || detail.links?.length || detail.exhibitions?.length);
+  const hasDetail = !!(detail.year || detail.tools?.length || detail.links?.length || detail.exhibitions?.length);
 
   function appendDetails(target) {
     if (!hasDetail) return;
     [
       detail.year      && ['Year',      detail.year],
-      detail.role      && ['Role',      detail.role],
-      detail.timeline  && ['Timeline',  detail.timeline],
       detail.tools?.length && ['Tools', detail.tools.join(', ')],
     ].filter(Boolean).forEach(([label, value]) => {
       const row = el('div', 'plb-detail-row');

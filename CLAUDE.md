@@ -53,8 +53,6 @@ files that actually exist.
 | Field | Type | Notes |
 |---|---|---|
 | `year` | string | |
-| `role` | string | |
-| `timeline` | string | |
 | `tools` | list | plain strings |
 | `themes` | list | plain strings, lowercase-hyphenated (e.g. `generative-ai`); hovering a project node on the canvas draws a line to every other project sharing a theme — see `js/theme-lines.js` for the label map |
 | `links` | list of `{label, url}` | rendered as buttons; a `.zip` url adds a download badge to the node |

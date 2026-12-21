@@ -1,7 +1,5 @@
 ---
 year: "2026"
-role: ""
-timeline: ""
 themes:
   - photogrammetry
   - plugin-engineering

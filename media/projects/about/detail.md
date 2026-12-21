@@ -1,5 +1,4 @@
 ---
-role: "Creative Technologist"
 images:
   - images/profile.webp
 links:

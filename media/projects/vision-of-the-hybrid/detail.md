@@ -1,7 +1,5 @@
 ---
 year: "2024"
-role: "—"
-timeline: "6 months"
 themes:
   - generative-ai
   - physical-object

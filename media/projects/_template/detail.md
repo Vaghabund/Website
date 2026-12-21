@@ -1,7 +1,5 @@
 ---
 year: "2025"
-role: "Your Role"
-timeline: "X months"
 tools:
   - Tool 1
   - Tool 2

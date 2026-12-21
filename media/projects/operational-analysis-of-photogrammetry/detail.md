@@ -1,7 +1,5 @@
 ---
 year: "2025"
-role: "Master Student"
-timeline: "12 months"
 themes:
   - photogrammetry
   - critical-theory
