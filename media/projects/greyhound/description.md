@@ -1,1 +1,3 @@
-Personal Research about continuous movement in video generation, ComfyUI using Wan2.2 14B.
+A personal research project on continuous movement in AI video generation. Video models like Wan2.2 produce only a few seconds at a time; the question was whether those fragments could be pushed into one long, unbroken shot: a greyhound running without a cut.
+
+The sequence was built in ComfyUI with Wan2.2 14B by chaining generations: the last frame of each clip becomes the starting frame of the next, and the clips are stitched into a single take. The hard part is the seams. Every handover risks a jump in pose, light or anatomy, so the work went into keeping the gait, the body and the dark studio look steady from one generation to the next.
