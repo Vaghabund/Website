@@ -374,43 +374,40 @@ body.list-view #canvas-root {
   :root { --view-slide: 0s; }
 }
 
-/* ── Index: year headings over uppercase titles ─────────────────────────── */
+/* ── Index: quiet years over their titles ──────────────────────────── */
 .idx {
   overflow-y: auto;
   /* Clears the floating site header. The document starts at 92px; the extra
-     2.4px puts the first year on the same baseline as the larger title. */
-  padding: 94.4px 16px 64px 20px;
+     4px puts the first year on the same baseline as the project title. */
+  padding: 96px 16px 64px 20px;
 }
-.idx-group + .idx-group { margin-top: 22px; }
+.idx-group + .idx-group { margin-top: 26px; }
 .idx-year {
-  margin-bottom: 4px;
-  font-size: var(--fs-m);
-  font-weight: 600;
+  margin-bottom: 5px;
+  line-height: 14px;
+  font-size: var(--fs-s);
   letter-spacing: var(--ls-text);
-  color: var(--fg-2);
+  color: var(--fg-6);
 }
 .idx-item {
   display: block;
   width: 100%;
-  padding: 2px 0 2px 14px;
-  /* Hanging indent: a wrapped title tucks in under its first line. */
-  text-indent: -14px;
+  padding: 3px 0;
   border: none;
   background: none;
   font-family: inherit;
   font-size: var(--fs-base);
-  line-height: 1.4;
+  line-height: 1.3;
   letter-spacing: var(--ls-text);
   text-align: left;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
-  color: var(--fg-4);
+  color: var(--fg-5);
   cursor: pointer;
   transition: color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .idx-item:hover { color: var(--fg-2); }
-.idx-item.active { color: var(--fg-1); font-weight: 600; }
+.idx-item.active { color: var(--fg-1); }
 
 /* ── Project document ────────────────────────────────────────────────────────
    Every project stacked in one scroll (see js/list.js). Shared by the desktop
@@ -424,7 +421,9 @@ body.list-view #canvas-root {
 }
 .ix-project {
   display: grid;
-  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  /* Puts the media's left edge on the middle of the screen: 278px is the index
+     plus the document's left padding, 40px the gap. */
+  grid-template-columns: max(240px, calc(50vw - 278px - 40px)) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
   padding-bottom: 120px;
@@ -457,7 +456,7 @@ body.list-view #canvas-root {
   text-transform: uppercase;
   color: var(--fg-1);
 }
-.ix-text { margin-top: 18px; }
+.ix-text { margin-top: 18px; max-width: 520px; }
 .ix-text p + p, .ix-more-text p { margin-top: 0.9em; }
 .ix-more-text { margin-top: 0.9em; }
 .ix-more-text[hidden] { display: none; }
@@ -514,6 +513,14 @@ body.list-view #canvas-root {
   pointer-events: auto;
 }
 .ix-hero { height: auto; }
+/* The lead never fills the view, so the next image always shows below it;
+   what doesn't fit is cropped top and bottom, keeping the full width.
+   270px: footer strip, top padding, gap, and 128px of the next image. */
+#desktop-list-view .ix-hero,
+#desktop-list-view .ix-lead .plb-video {
+  max-height: calc(100vh - 270px);
+  object-fit: cover;
+}
 .ix-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -532,7 +539,6 @@ body.list-view #canvas-root {
    the view minus footer strip and the document's own padding. */
 #desktop-list-view .ix-about { min-height: calc(100vh - 252px); padding-bottom: 0; }
 #desktop-list-view .about-img { display: block; width: 100%; max-width: 420px; margin: 0; }
-#desktop-list-view .idx-extras { margin-top: 22px; }
 
 /* Corner brand mark — decorative only. pointer-events:none so it can never
    swallow a wheel gesture or click meant for the view underneath it. */
@@ -859,20 +865,17 @@ body.is-mobile #mobile-view.menu-open { overflow: hidden; }
 .m-menu .idx-year {
   margin-bottom: 6px;
   font-size: var(--fs-m);
-  font-weight: 400;
   letter-spacing: var(--ls-wide);
   color: var(--fg-5);
 }
 .m-menu .idx-item {
   padding: 3px 0;
-  text-indent: 0;
   font-size: var(--fs-2xl);
   line-height: 1.25;
   letter-spacing: var(--ls-tight);
-  text-transform: none;
   color: var(--fg-1);
 }
-.m-menu .idx-item.active { font-weight: 400; color: var(--fg-1); }
+.m-menu .idx-item.active { color: var(--fg-1); }
 .m-menu .idx-item.active::after { content: ' \2190'; color: var(--fg-5); }
 .m-menu .idx-group + .idx-group { margin-top: 26px; }
 .m-menu .idx-extras { margin-top: 44px !important; }
