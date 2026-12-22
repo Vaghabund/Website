@@ -364,7 +364,7 @@ body.is-mobile #top-bar { display: none; }
   inset: 0;
   z-index: 12;
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
+  grid-template-columns: var(--doc-left) minmax(0, 1fr);
   background: var(--bg);
   transform: translateY(100vh);
   visibility: hidden;
@@ -387,13 +387,22 @@ body.list-view #canvas-root {
   :root { --view-slide: 0s; }
 }
 
+/* The list view's columns: index, text, media. The same gap sits on both sides
+   of the text, and the media starts mid-screen. 172px is where the longest
+   index title ends; on wide windows the text stops at 560px and the gaps grow. */
+:root {
+  --index-end: 172px;
+  --col-gap: max(40px, calc((50vw - var(--index-end) - 560px) / 2));
+  --doc-left: calc(var(--index-end) + var(--col-gap));
+}
+
 /* ── Index: quiet years over their titles ──────────────────────────── */
 .idx {
   overflow-y: auto;
   /* Clears the floating site header. The document starts at 92px; the extra
      4px puts the first year on the same baseline as the project title. */
-  padding: 96px 16px 24px 20px;
-  margin-bottom: 105px;   /* ends above the footer stack */
+  padding: 96px calc(var(--col-gap) - 16px) 24px 20px;
+  margin-bottom: 92px;   /* ends above the footer stack */
 }
 .idx-group + .idx-group { margin-top: 26px; }
 .idx-year {
@@ -430,22 +439,20 @@ body.list-view #canvas-root {
 .ix-doc {
   overflow-y: auto;
   min-width: 0;
-  padding: 92px 0 120px 8px;
+  padding: 92px 0 120px;
   scroll-padding-top: 92px;
 }
 .ix-project {
   display: grid;
-  /* Puts the media's left edge on the middle of the screen: 278px is the index
-     plus the document's left padding, 40px the gap. */
-  grid-template-columns: max(240px, calc(50vw - 278px - 40px)) minmax(0, 1fr);
-  gap: 40px;
+  /* Puts the media's left edge on the middle of the screen. */
+  grid-template-columns: max(240px, calc(50vw - var(--doc-left) - var(--col-gap))) minmax(0, 1fr);
+  gap: var(--col-gap);
   align-items: start;
   padding-bottom: 120px;
 }
 /* Ends 20px from the window's edge, in line with the top bar. Measured from the
-   window, not the scroller, whose scrollbar differs between systems; 278px is
-   the index plus the document's left padding. */
-#desktop-list-view .ix-project { width: calc(100vw - 278px - 20px); }
+   window, not the scroller, whose scrollbar differs between systems. */
+#desktop-list-view .ix-project { width: calc(100vw - var(--doc-left) - 20px); }
 .ix-info {
   /* Sticky offsets count from the scroller's content box, which already
      starts below its 92px top padding. */
@@ -474,7 +481,7 @@ body.list-view #canvas-root {
   text-transform: uppercase;
   color: var(--fg-1);
 }
-.ix-text { margin-top: 18px; max-width: 520px; }
+.ix-text { margin-top: 18px; max-width: 560px; }
 .ix-text p + p, .ix-more-text p { margin-top: 0.9em; }
 .ix-more-text { margin-top: 0.9em; }
 .ix-more-text[hidden] { display: none; }
@@ -531,14 +538,6 @@ body.list-view #canvas-root {
   pointer-events: auto;
 }
 .ix-hero { height: auto; }
-/* The lead never fills the view, so the next image always shows below it;
-   what doesn't fit is cropped top and bottom, keeping the full width.
-   270px: top padding, gap, and 168px of the next image. */
-#desktop-list-view .ix-hero,
-#desktop-list-view .ix-lead .plb-video {
-  max-height: calc(100vh - 270px);
-  object-fit: cover;
-}
 .ix-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -932,10 +931,11 @@ body.is-mobile #site-footer {
   gap: 8px 20px;
   padding: 24px 20px 40px;
   border-top: 1px solid var(--line);
+  color: var(--fg-5);
+  line-height: 14px;
   font-size: var(--fs-m);
   letter-spacing: var(--ls-caps);
 }
-body.is-mobile .footer-copy { color: inherit; }
 
 
 /* ─────────────────────────────────────────────
@@ -948,11 +948,11 @@ body.is-mobile .footer-copy { color: inherit; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  font-size: var(--fs-s);
-  line-height: 14px;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  line-height: 12px;
   letter-spacing: var(--ls-text);
-  color: var(--fg-5);
+  color: var(--fg-6);
   pointer-events: none;   /* scrolling over it reaches the view behind */
   z-index: 50;
 }
@@ -970,7 +970,7 @@ body.is-mobile .footer-copy { color: inherit; }
   transition: color 0.15s;
 }
 #site-footer a:hover, #site-footer button:hover { color: var(--fg-2); }
-.footer-copy { order: 1; color: var(--fg-6); }
+.footer-copy { order: 1; }
 
 /* ─────────────────────────────────────────────
    Impressum lightbox
