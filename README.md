@@ -1,6 +1,6 @@
 # Joel Tenenberg — Portfolio
 
-A canvas-based portfolio. Each project lives as a single draggable node on a pannable, zoomable canvas. Clicking a node opens a project lightbox with images, prose, and detail fields.
+A canvas-based portfolio. Each project lives as a single draggable node on a pannable, zoomable canvas. Below it sits a list of all projects as one scrolling document: scroll down to reach it, or click a node to open that project there.
 
 No build step. Vanilla JS ES modules, single HTML file.
 
@@ -9,7 +9,7 @@ No build step. Vanilla JS ES modules, single HTML file.
 ## Architecture overview
 
 ```
-index.html          HTML shell — DOM structure, lightbox scaffolding
+index.html          HTML shell — DOM structure, image lightbox scaffolding
 main.js             Entry point — detects mobile/desktop, orchestrates init
 projects.js         Project registry — id, title, canvas position
 style.css           All styles
@@ -22,8 +22,8 @@ js/
   canvas.js         Pan, zoom, drag — desktop only
   nodes.js          Node builders, project card logic
   theme-lines.js    Hover-triggered project connection lines on the canvas
-  lightbox.js       Image lightbox, project lightbox
-  view-switch.js    Node canvas ⇄ project index toggle (a crossfade)
+  lightbox.js       Image lightbox, video player
+  view-switch.js    Node canvas ⇄ project list: scrolling, node clicks, toggle
   list.js           Project index — every project in one scrolling document; scroll-spy index (desktop), sticky bar + menu (mobile)
   dom.js            DOM creation helpers
   layout.js         Canvas/node-size constants
@@ -52,7 +52,7 @@ All stateful modules import from here. No side effects.
 | `INITIAL_ZOOM` | number | `0.8` |
 | `state` | object | Live mutable state: `zoom`, `pan {x,y}` |
 | `canvasRoot` | Element | `#canvas-root` |
-| `projectDataById` | object | `id → { project, detail, texts, images, hasDetail }` |
+| `projectDataById` | object | `id → { detail }` |
 | `projectNodeById` | object | `id → DOM element` |
 
 ---
@@ -72,11 +72,11 @@ Pure functions, no imports.
 Desktop only. No exports — all side effects run at module evaluation.
 
 - **Pan:** Mousedown on empty canvas begins drag. Mouseup ends. Canvas gets `.dragging` class during drag.
-- **Zoom:** Wheel → exponential zoom (`zoom * exp(-deltaY * 0.001)`), world point under cursor stays fixed. Skipped in list view and inside overlay containers.
+- **Zoom:** Trackpad pinch or Ctrl+wheel → exponential zoom (`zoom * exp(-deltaY * 0.001)`), world point under cursor stays fixed. Plain scrolling moves on to the list (see `js/view-switch.js`).
 - **Touch pinch:** Two-finger pinch drives the same `doZoom()`.
 - **`applyTransform()`** — Sets `translate(panX, panY) scale(zoom)` on `#canvas-root`.
 - RAF-throttled; `rafPending` flag prevents stacked frames.
-- Overlay guard selectors: `#project-lightbox, #impressum-lightbox, #plb-inner` — interactions inside these never pan or zoom the canvas.
+- Skipped in list view and inside the overlays (`#lightbox`, `#impressum-lightbox`).
 
 ---
 
@@ -84,8 +84,7 @@ Desktop only. No exports — all side effects run at module evaluation.
 | Export | Description |
 |---|---|
 | `makeNode(cls, label, w, h, options)` → `{nodeEl, content}` | Creates a draggable/resizable node shell with a title bar and body div. `options.resizable` (default true), `options.aspect` for locked ratio. |
-| `registerProjectData(p, detail, texts, images)` | Resolves `hasDetail` and stores the entry in `projectDataById` — everything `openProjectLb()` needs, with no canvas node. Used directly for `about`. |
-| `buildProjectNode(p, detail, texts, images)` | Calls `registerProjectData`, then creates the project card on the canvas. Shows first image as thumbnail + image count badge. Click opens project lightbox. Registers in `projectNodeById`. |
+| `buildProjectNode(p, detail, images)` | Creates the project card on the canvas. Shows first image as thumbnail + image count badge. Click opens the project in the list (`openInList`). Registers in `projectDataById` and `projectNodeById`. |
 
 Internals:
 - **Node drag:** Mousedown on `.node-bar` → drag updates position in canvas coords (accounting for zoom). Click suppressed if mouse moved >4px.
@@ -95,29 +94,23 @@ Internals:
 
 ---
 
-### `js/lightbox.js` — image and project modals
+### `js/lightbox.js` — image modal and video player
 | Export | Description |
 |---|---|
 | `openImgLb(imgs, i)` | Opens image lightbox at index i. Arrow keys / prev/next navigate. Escape or backdrop closes. |
-| `openProjectLb(projectId)` | Opens project detail lightbox. Reads from `projectDataById`. |
-
-Project lightbox layout:
-- Desktop (≥860px): two-column — images left, text + detail fields right.
-- Mobile (<860px): single column, images then text.
-- Detail fields rendered: year, tools, links (from `detail.md` frontmatter).
-- All lightboxes close on Escape. Close buttons wired at module load.
+| `createVideoWrap(src, opts)` | Video with play and sound overlays, used by the list. |
 
 ---
 
 ### `js/list.js` — project index
 | Export | Description |
 |---|---|
-| `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and the project document in `#desktop-list-view`; returns `{ activateDefault }`, which fills the document on the list's first visit. |
+| `buildProjectList(containerId)` | Desktop. Builds the year-grouped index and the project document in `#desktop-list-view`; returns `{ show, isAtTop }`. The first `show()` fills the document; `show(id)` opens it at a project. |
 | `buildMobileList()` | Mobile. Builds the sticky bar, full-screen menu, intro, project document, About section and footer in `#mobile-view`. |
 
 Both platforms render the same thing: one document (`.ix-doc`) with every project stacked, newest first. Each project is an `article.ix-project` (`id="p-<id>"`) with a text column (`.ix-info`: title over a hairline, year, tools, a teaser with the rest behind "Read more", exhibitions, links) and a media column (`.ix-media`: video or hero full width, the remaining images in a 2-column grid, `.ix-grid`). Images open the image lightbox. Videos play only while on screen.
 
-**Desktop** — the year-grouped index (`.idx`) on the left follows the scroll (scroll-spy); clicking a title scrolls to it. The text column is sticky beside the media; below 960px the two stack. The bio stays behind the top-bar `#about-link` (project lightbox).
+**Desktop** — the year-grouped index (`.idx`) on the left follows the scroll (scroll-spy); clicking a title scrolls to it. The text column is sticky beside the media; below 960px the two stack. The bio is the last section, which the top-bar `#about-link` opens.
 
 **Mobile** — a slim sticky bar (wordmark + Index). Index opens a full-screen menu of the same index plus About, Contact (the `Email` link from `media/projects/about/detail.md`) and Instagram. The document opens with `#site-header-intro` as a large intro line and ends with an About section and the footer. The route is the hash — `#<id>` scrolls to a project, written with `pushState` so Back works and projects can be linked directly.
 
@@ -130,9 +123,10 @@ Classes: `.idx`, `.idx-group`, `.idx-year`, `.idx-item`, `.ix-*` (shared); `.m-b
 ### `js/view-switch.js` — node canvas ⇄ index
 | Export | Description |
 |---|---|
-| `initViewSwitch()` | Builds the index, wires the `#view-toggle` buttons, adds the corner brand mark. |
+| `initViewSwitch()` | Builds the index, wires the `#view-toggle` buttons and scrolling, adds the corner brand mark. |
+| `openInList(id)` | Slides to the list with that project (or `about`) at the top. |
 
-The node canvas is the default view; `body.list-view` swaps in `#desktop-list-view`. Switching is a plain crossfade: the index is always laid out and just faded and hidden, and the canvas does the reverse. `visibility` is delayed by the fade length on the way out, so a hidden view also drops out of painting and hit-testing. The index's first project is opened lazily on the first visit, so staying on the canvas never loads its images.
+The node canvas is the default view and the list sits below it; `body.list-view` slides both up by one screen. Scrolling down on the canvas goes to the top of the list, and scrolling up from the top of the list goes back. One scroll gesture switches at most once, so trackpad momentum can't bounce between views. Entering the list adds a history step (`#<id>`, or `#list`), so Back returns to the canvas and `#<id>` links open a project directly. The hidden view gets `visibility: hidden`, so it drops out of painting and hit-testing. The projects are built on the first visit, so staying on the canvas never loads their images.
 
 ---
 
@@ -178,13 +172,11 @@ No imports. Self-contained. `buildFooter()` creates the footer DOM (Instagram li
 | `theme-line-overlay` | SVG for the hover-triggered project connection lines (see `js/theme-lines.js`) |
 | `top-bar` | Top-centre bar holding the view toggle and the about link |
 | `view-toggle` | Nodes/list segmented toggle |
-| `about-link` | Opens the bio in the project lightbox |
+| `about-link` | Opens the bio, the last section of the list |
 | `logo-mark` | Decorative spinning corner mark (built from JS, `pointer-events:none`) |
 | `desktop-list-view` | Project index (desktop) — grid of index + project document |
 | `mobile-view` | Wordmark, menu and project pages (mobile) |
 | `lightbox` | Image viewer modal |
-| `project-lightbox` | Project detail modal |
-| `plb-inner` | Project modal scroll container |
 | `site-footer` | Footer (copyright, links, impressum button) |
 | `impressum-lightbox` | Legal info modal |
 
@@ -201,7 +193,7 @@ Array of `{ id, title, x, y }`. `x` and `y` are set to 0 for auto-placed project
 
 | File | Purpose |
 |---|---|
-| `description.md` | Prose shown in the project lightbox. Any length; markdown is stripped before display. |
+| `description.md` | Prose shown in the list. Any length; markdown is stripped before display. |
 | `detail.md` | YAML frontmatter: `year`, `tools` (array), `links` (array of `{label, url}`), `images` (array of paths), `texts` (array of `{file, label}`). |
 | `images/*.webp` | Project images. First image = thumbnail on the canvas node. |
 | `documents/` | Optional PDFs or downloads linked from `detail.md`. |
@@ -221,12 +213,12 @@ Array of `{ id, title, x, y }`. `x` and `y` are set to 0 for auto-placed project
 
 1. `main.js` places every canvas project without a fixed position evenly around a ring (radius 250px from canvas centre), then nudges apart any that still overlap. `about` is excluded from this set.
 2. Dynamically imports `canvas.js`, `utils.js`, `nodes.js`, `lightbox.js`, `view-switch.js` in parallel.
-3. Each module's side effects run (pan/zoom handlers, lightbox close buttons, etc.).
+3. Each module's side effects run (pan/zoom handlers, image lightbox buttons, etc.).
 4. Calls `initViewSwitch()` — wires the view toggle, builds the corner brand mark, and builds the index up front via `buildProjectList`.
-5. Fetches `detail.md` and images for every project. `about` gets `registerProjectData()` only — enough for the lightbox to open it, but no canvas node; every other project gets `buildProjectNode()`.
+5. Fetches `detail.md` for every project and calls `buildProjectNode()`. `about` has no node.
 6. Calls `buildFooter()`.
 
-Mobile path: skip steps 1–2 and 4–6, call `buildMobileList()` then `buildFooter()`. Canvas and lightboxes are not loaded on mobile.
+Mobile path: skip steps 1–2 and 4–6, call `buildMobileList()` then `buildFooter()`. The canvas is not loaded on mobile.
 
 ---
 

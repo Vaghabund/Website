@@ -15,8 +15,7 @@ want them, but everything you need to know is here.
 
 2. **Write the two text files** (all plain files, no frontmatter except
    `detail.md`):
-   - `description.md` — prose shown in the project lightbox and the list
-     view. Plain paragraphs; markdown formatting is stripped before display.
+   - `description.md` — prose shown in the list view. Plain paragraphs; markdown formatting is stripped before display.
      Don't start it with a heading that repeats the project title.
    - `detail.md` — YAML-ish frontmatter, see field reference below.
 
@@ -61,7 +60,7 @@ files that actually exist.
 | `lightVersions` | list | entries of `images` that also have a light picture, `<name>-light.webp` + `<name>-light-small.webp` (background `#f3f4f1`). Images contrast with the page: the light theme shows the normal file, the dark theme the light one. Omit for photos and screenshots |
 | `hero` | path | overrides the auto-picked hero/thumbnail (normally `images[0]`) shown on the canvas node and list row, without reordering `images` itself |
 | `preview` | URL or path | short muted looping clip (`.webm`/`.mp4`) that plays over the node's image on canvas hover; fetched on first hover only, so keep it small. Omit for no preview |
-| `texts` | list of `{file, label}` | extra text tabs beyond `description.md`; omit to default to a single "Overview" tab from `description.md` |
+| `texts` | list of `{file, label}` | extra texts beyond `description.md`, folded behind "Read more"; omit to use `description.md` alone |
 | `videos` | list of URLs | usually external-hosted |
 | `poster` | path | poster image for the first video |
 | `silentVideos` | bool | mute autoplay videos |

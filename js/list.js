@@ -9,7 +9,7 @@
 //
 // Desktop (#desktop-list-view): the year-grouped index sits on the left and
 // follows the scroll (scroll-spy); clicking a title scrolls to it. Inside a
-// section the text column is sticky beside the media column.
+// section the text column is sticky beside the media column. About closes it.
 //
 // Mobile (#mobile-view): a slim sticky bar (wordmark + Index); the index
 // opens as a full-screen menu. A short intro leads the document and About
@@ -270,31 +270,92 @@ function scrollSpy(root, sections, setActive) {
 }
 
 // ── Desktop ───────────────────────────────────────────────────────────────
-// Returns { activateDefault }. The document is built lazily — by
-// js/view-switch.js on the first visit to the list — so a visitor who stays
-// on the canvas never pays for its images.
+// Returns { show, isAtTop } for js/view-switch.js. The document is built on the
+// first show(), so a visitor who stays on the canvas never pays for its images.
 export async function buildProjectList(containerId) {
   const container = document.getElementById(containerId);
-  if (!container) return { activateDefault() {} };
   container.innerHTML = '';
 
   const groups = await loadGroups();
   const doc = el('main', 'ix-doc');
-  const { nav, setActive } = buildIndexNav(groups, id => {
-    container.querySelector(`#p-${CSS.escape(id)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  const { nav, setActive } = buildIndexNav(groups, id => scrollToProject(id, true),
+    [{ id: 'about', label: 'About', onClick: () => scrollToProject('about', true) }]);
   container.append(nav, doc);
 
-  let started = false;
+  // Images above a project load late and push it down. Until the visitor
+  // scrolls themself, `pinned` keeps the project they opened in place, and
+  // `heading` lets a smooth scroll correct its course when it arrives.
+  let pinned = null, heading = null;
+  const resizes = new ResizeObserver(() => { if (pinned) scrollToProject(pinned); });
+  ['wheel', 'pointerdown', 'keydown'].forEach(type =>
+    container.addEventListener(type, () => { pinned = heading = null; }, { capture: true, passive: true }));
+  doc.addEventListener('scrollend', () => { if (heading) scrollToProject(heading, true); });
+
+  function scrollToProject(id, smooth = false) {
+    const section = doc.querySelector(`#p-${CSS.escape(id)}`);
+    if (!section) return;
+    const distance = section.getBoundingClientRect().top - doc.getBoundingClientRect().top
+      - parseFloat(getComputedStyle(doc).scrollPaddingTop);
+    const arrived = !smooth || Math.abs(distance) < 2;
+    pinned  = arrived ? id : null;
+    heading = arrived ? null : id;
+    doc.scrollBy({ top: distance, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  async function build() {
+    const [sections, aboutData] = await Promise.all([buildDocument(doc, groups), loadAbout()]);
+    if (aboutData) {
+      const about = buildAbout(aboutData);
+      const media = el('div', 'ix-media');
+      const pic = about.querySelector('.about-img');
+      if (pic) media.appendChild(pic);
+      about.appendChild(media);
+      doc.appendChild(about);
+      sections.push(about);
+    }
+    scrollSpy(doc, sections, setActive);
+    setActive(sections[0]?.dataset.id);
+    sections.forEach(s => resizes.observe(s));
+  }
+
+  let built = null;
   return {
-    async activateDefault() {
-      if (started) return;
-      started = true;
-      const sections = await buildDocument(doc, groups);
-      scrollSpy(doc, sections, setActive);
-      setActive(sections[0]?.dataset.id);
+    // Scrolls to project `id`, or to the very top; with neither, the list
+    // stays where it was last left.
+    async show(id = null, { smooth = false, top = false } = {}) {
+      if (top) { pinned = heading = null; doc.scrollTop = 0; }
+      await (built ??= build());
+      if (id) scrollToProject(id, smooth);
     },
+    // `target` is what the mouse is over: the index has its own scroll.
+    isAtTop: target => doc.scrollTop <= 0 && !(nav.contains(target) && nav.scrollTop > 0),
   };
+}
+
+// ── About ─────────────────────────────────────────────────────────────────
+const loadAbout = () => loadProject(PROJECTS.find(p => p.id === 'about')).catch(() => null);
+
+function buildAbout(data) {
+  const about = el('section', 'ix-project ix-about');
+  about.id = 'p-about';
+  about.dataset.id = 'about';
+  const info = el('div', 'ix-info');
+  info.appendChild(el('h2', 'ix-title', 'About'));
+  if (data.images[0]) {
+    const pic = el('img', 'about-img');
+    pic.src = data.images[0]; pic.alt = 'Joel Tenenberg'; pic.loading = 'lazy';
+    info.appendChild(pic);
+  }
+  if (data.texts.length) info.appendChild(buildText(data));
+  const links = el('div', 'ix-links');
+  (data.detail.links || []).forEach(l => {
+    const a = el('a', 'ix-link', `${l.label} ${ARROW_OUT}`);
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    links.appendChild(a);
+  });
+  info.appendChild(links);
+  about.appendChild(info);
+  return about;
 }
 
 // ── Mobile ────────────────────────────────────────────────────────────────
@@ -304,7 +365,7 @@ export async function buildMobileList() {
   view.innerHTML = '';
 
   const groups = await loadGroups();
-  const aboutData = await loadProject(PROJECTS.find(p => p.id === 'about')).catch(() => null);
+  const aboutData = await loadAbout();
   const aboutLinks = aboutData?.detail.links || [];
   const email = aboutLinks.find(l => /mail/i.test(l.label))?.url;
   const tagline = document.getElementById('site-header-intro')?.textContent || '';
@@ -345,28 +406,7 @@ export async function buildMobileList() {
   view.append(bar, menu, doc);
   const sections = await buildDocument(doc, groups);
 
-  if (aboutData) {
-    const about = el('section', 'ix-project m-about');
-    about.id = 'p-about';
-    about.dataset.id = 'about';
-    const info = el('div', 'ix-info');
-    info.appendChild(el('h2', 'ix-title', 'About'));
-    if (aboutData.images[0]) {
-      const pic = el('img', 'm-about-img');
-      pic.src = aboutData.images[0]; pic.alt = 'Joel Tenenberg'; pic.loading = 'lazy';
-      info.appendChild(pic);
-    }
-    if (aboutData.texts.length) info.appendChild(buildText(aboutData));
-    const links = el('div', 'ix-links');
-    aboutLinks.forEach(l => {
-      const a = el('a', 'ix-link', `${l.label} ${ARROW_OUT}`);
-      a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      links.appendChild(a);
-    });
-    info.appendChild(links);
-    about.appendChild(info);
-    doc.appendChild(about);
-  }
+  if (aboutData) doc.appendChild(buildAbout(aboutData));
 
   // The footer sits at the end of the document instead of floating over it.
   const footer = document.getElementById('site-footer');

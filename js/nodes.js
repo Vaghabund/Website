@@ -2,13 +2,13 @@
 // Canvas node builders.
 // makeNode wraps content in a draggable/resizable
 // node shell; buildProjectNode creates a single
-// project card that opens the project lightbox.
+// project card that opens the project in the list.
 // ─────────────────────────────────────────────
 
 import { state, projectDataById, projectNodeById } from './state.js';
 import { SZ }                                from './layout.js';
 import { el, placeCentered }                 from './dom.js';
-import { openProjectLb }                    from './lightbox.js';
+import { openInList }                       from './view-switch.js';
 import { setImgSrc }                         from './theme.js';
 import { bindThemeLineHover, refreshLines }  from './theme-lines.js';
 
@@ -92,21 +92,6 @@ export function makeNode(cls, label, w, h, { resizable = true, aspect = null } =
   return { nodeEl, content };
 }
 
-// ── Project data registration ─────────────────────────────────────────────
-// Everything openProjectLb() needs, independent of whether the project also
-// gets a canvas node. "about" is registered but never built as a node — it's
-// reached through the top-bar link instead (see js/view-switch.js).
-export function registerProjectData(p, detail, texts, images) {
-  const hasDetail = !!(detail.year || detail.tools?.length || detail.links?.length);
-
-  projectDataById[p.id] = {
-    project: p, detail, texts,
-    images: images.length ? images : [],
-    hasDetail,
-  };
-  return projectDataById[p.id];
-}
-
 // ── Hover video preview ───────────────────────────────────────────────────
 // Plays a short muted loop over the node's image while hovered. The <video> is
 // created and its file fetched on the first hover, so nodes cost nothing
@@ -157,12 +142,12 @@ function bindImagePreview(nodeEl, stack, src) {
 }
 
 // ── Project card ──────────────────────────────────────────────────────────
-// Single draggable card per project on the canvas; click opens the project
-// lightbox with the full tabbed overview.
-export function buildProjectNode(p, detail, texts, images) {
+// Single draggable card per project on the canvas; click opens the
+// project in the list view.
+export function buildProjectNode(p, detail, imageSrcs) {
   const W = SZ.project.w, H = SZ.project.h;
 
-  const { images: imageSrcs } = registerProjectData(p, detail, texts, images);
+  projectDataById[p.id] = { detail };
 
   const { nodeEl, content } = makeNode('node-image node-project', p.title, W, H, { resizable: false });
 
@@ -199,7 +184,7 @@ export function buildProjectNode(p, detail, texts, images) {
   nodeEl.addEventListener('click', e => {
     if (e.target.closest('.node-bar')) return;
     e.stopPropagation();
-    openProjectLb(p.id);
+    openInList(p.id);
   });
 
   const hasZip = (detail.links || []).some(l => l.url?.endsWith('.zip'));

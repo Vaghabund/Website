@@ -53,9 +53,17 @@ function labelButton(btn) {
   btn.title = label;
 }
 
-// Wires a .theme-btn: draws the half-filled circle and toggles on click.
-export function initThemeButton(btn) {
-  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>';
+const HALF_CIRCLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>';
+const SUN  = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M13.4 9.8A5.8 5.8 0 0 1 6.2 2.6a5.8 5.8 0 1 0 7.2 7.2z"/></svg>';
+
+// Wires a .theme-btn: draws its icon and toggles on click. `segmented` draws
+// a sun | moon switch in the style of the nodes | list one; the sliding block
+// follows the theme in style.css.
+export function initThemeButton(btn, { segmented = false } = {}) {
+  btn.innerHTML = segmented
+    ? `<span class="theme-pill"></span><span class="theme-seg">${SUN}</span><span class="theme-seg">${MOON}</span>`
+    : HALF_CIRCLE;
   labelButton(btn);
   btn.addEventListener('click', () => {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';

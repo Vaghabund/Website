@@ -1,10 +1,9 @@
 // ─────────────────────────────────────────────
-// Image and project lightboxes.
+// Image lightbox, and the video player shared by the project pages.
 // ─────────────────────────────────────────────
 
-import { projectDataById } from './state.js';
-import { el }              from './dom.js';
-import { setImgSrc, themedSrc } from './theme.js';
+import { el }        from './dom.js';
+import { setImgSrc } from './theme.js';
 
 // ── Image lightbox ────────────────────────────────────────────────────────
 const lightbox = document.getElementById('lightbox');
@@ -30,12 +29,6 @@ document.getElementById('lb-close').onclick = () => lightbox.classList.remove('o
 document.getElementById('lb-prev').onclick  = () => lbStep(-1);
 document.getElementById('lb-next').onclick  = () => lbStep(1);
 lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.classList.remove('open'); });
-
-// ── Project lightbox ──────────────────────────────────────────────────────
-const projectLb = document.getElementById('project-lightbox');
-const plbTitle  = document.getElementById('plb-title');
-const plbTabs   = document.getElementById('plb-tabs');
-const plbBody   = document.getElementById('plb-body');
 
 // ── Reusable video player with sound + play/pause overlays ───────────────
 const VIDEO_ICONS = {
@@ -86,208 +79,10 @@ export function createVideoWrap(src, { silent = false, poster = null } = {}) {
   return wrap;
 }
 
-// ── Shared desktop two-column layout builder ──────────────────────────────
-// Builds the project lightbox body: images left, text and details right.
-export function buildDesktopProjectLayout(container, { project, detail, texts, images, linear = false }) {
-  const hasDetail = !!(detail.year || detail.tools?.length || detail.links?.length || detail.exhibitions?.length);
-
-  function appendDetails(target) {
-    if (!hasDetail) return;
-    [
-      detail.year      && ['Year',      detail.year],
-      detail.tools?.length && ['Tools', detail.tools.join(' · ')],
-    ].filter(Boolean).forEach(([label, value]) => {
-      const row = el('div', 'plb-detail-row');
-      row.appendChild(el('div', 'plb-detail-label', label));
-      row.appendChild(el('div', 'plb-detail-value', value));
-      target.appendChild(row);
-    });
-    if (detail.exhibitions?.length) {
-      const row = el('div', 'plb-detail-row');
-      row.appendChild(el('div', 'plb-detail-label', 'Exhibited'));
-      const value = el('div', 'plb-detail-value');
-      detail.exhibitions.forEach((ex, i) => {
-        value.appendChild(document.createTextNode(ex));
-        if (i < detail.exhibitions.length - 1) value.appendChild(document.createElement('br'));
-      });
-      row.appendChild(value);
-      target.appendChild(row);
-    }
-    const nonPdfLinks = (detail.links || []).filter(l => !l.url?.endsWith('.pdf'));
-    if (nonPdfLinks.length) {
-      const row = el('div', 'plb-detail-row');
-      row.appendChild(el('div', 'plb-detail-label', 'Links'));
-      nonPdfLinks.forEach(link => {
-        const a = document.createElement('a');
-        a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        a.className = 'plb-link'; a.textContent = link.label;
-        row.appendChild(a);
-        row.appendChild(document.createElement('br'));
-      });
-      target.appendChild(row);
-    }
-  }
-
-  const split = el('div', 'plb-split');
-  const left  = el('div', 'plb-col plb-col-images');
-  const right = el('div', 'plb-col plb-col-text');
-
-  // Left: videos (above gallery) + gallery
-  const videos  = detail._resolvedVideos || [];
-  const gallery = el('div', 'plb-left-panel');
-  videos.forEach(src => gallery.appendChild(createVideoWrap(src, { silent: detail.silentVideos, poster: detail._resolvedPoster })));
-  if (images.length) {
-    const g = el('div', `plb-gallery${images.length < 3 ? ' plb-gallery-single' : ''}`);
-    gallery.appendChild(g);
-
-    const applyOrientation = project.id !== 'greyhound' && !linear;
-
-    if (!applyOrientation) {
-      // Greyhound: render in order, no cropping
-      images.forEach((src, i) => {
-        const wrap = el('div', 'plb-gallery-item');
-        const img  = document.createElement('img');
-        setImgSrc(img, src); img.alt = `${project.title} image ${i + 1}`; img.loading = 'lazy';
-        img.style.animationDelay = `${0.08 + i * 0.06}s`;
-        img.addEventListener('click', e => { e.stopPropagation(); openImgLb(images, i); });
-        wrap.appendChild(img);
-        g.appendChild(wrap);
-      });
-    } else {
-      // Preload all images to get natural dimensions, then sort and render
-      Promise.all(images.map(src => new Promise(resolve => {
-        const probe = new Image();
-        probe.onload  = () => resolve({ src, landscape: probe.naturalWidth >= probe.naturalHeight });
-        probe.onerror = () => resolve({ src, landscape: true });
-        probe.src = themedSrc(src);
-      }))).then(items => {
-        // Pair similar orientations: stable-sort portraits together, landscapes together
-        const portraits  = items.filter(x => !x.landscape);
-        const landscapes = items.filter(x =>  x.landscape);
-        const sorted = [];
-        let pi = 0, li = 0;
-        while (pi < portraits.length || li < landscapes.length) {
-          // Prefer pairing: take two of the same kind if available
-          if (pi + 1 <= portraits.length  && portraits.length - pi >= landscapes.length - li) {
-            sorted.push(portraits[pi++]);
-            if (pi < portraits.length) sorted.push(portraits[pi++]);
-          } else {
-            sorted.push(landscapes[li++]);
-            if (li < landscapes.length) sorted.push(landscapes[li++]);
-          }
-        }
-
-        sorted.forEach(({ src, landscape }, i) => {
-          const originalIdx = images.indexOf(src);
-          const wrap = el('div', 'plb-gallery-item');
-          wrap.classList.add(landscape ? 'img-landscape' : 'img-portrait');
-          // Span full width if last and alone on its row
-          if (i === sorted.length - 1 && sorted.length % 2 !== 0) {
-            wrap.classList.add('img-full-row');
-          }
-          const img = document.createElement('img');
-          setImgSrc(img, src);
-          img.alt = `${project.title} image ${i + 1}`;
-          img.loading = 'lazy';
-          img.style.animationDelay = `${0.08 + i * 0.06}s`;
-          img.addEventListener('click', e => { e.stopPropagation(); openImgLb(images, originalIdx); });
-          wrap.appendChild(img);
-          g.appendChild(wrap);
-        });
-      });
-    }
-  }
-
-  left.appendChild(gallery);
-
-  // Right: tabbed text + PDF panels, details pinned below
-  const pdfLinks    = (detail.links || []).filter(l => l.url?.endsWith('.pdf'));
-  const zipLinks    = (detail.links || []).filter(l => l.url?.endsWith('.zip'));
-  const rightPanels = [
-    ...texts.map(t => ({ label: t.label || 'Text', kind: 'text', data: t })),
-    ...pdfLinks.map(l => ({ label: l.label || 'PDF', kind: 'pdf', url: l.url })),
-    ...zipLinks.map(l => ({ label: l.label || 'Download', kind: 'zip', url: l.url })),
-  ];
-
-  if (rightPanels.length > 1) {
-    const tabBar    = el('div', 'plb-left-tabs');
-    const panelWrap = el('div', 'plb-right-panels');
-    const textPanels = rightPanels.filter(p => p.kind === 'text');
-    rightPanels.forEach((panel, i) => {
-      if (panel.kind === 'pdf') {
-        const tab = el('button', 'plb-left-tab plb-left-tab-pdf', panel.label);
-        tab.innerHTML = `${panel.label}<svg class="plb-tab-ext" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 8L8 2M8 2H4M8 2V6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        tab.addEventListener('click', () => window.open(panel.url, '_blank', 'noopener,noreferrer'));
-        tabBar.appendChild(tab);
-        return;
-      }
-      if (panel.kind === 'zip') {
-        const tab = el('button', 'plb-left-tab plb-left-tab-pdf', panel.label);
-        tab.innerHTML = `${panel.label}<svg class="plb-tab-ext" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 2v5M2.5 5.5L5 7.5l2.5-2M2 8.5h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        tab.addEventListener('click', () => window.open(panel.url, '_blank', 'noopener,noreferrer'));
-        tabBar.appendChild(tab);
-        return;
-      }
-      const textIdx = textPanels.indexOf(panel);
-      const tab  = el('button', `plb-left-tab${textIdx === 0 ? ' active' : ''}`, panel.label);
-      const pane = el('div', 'plb-right-pane');
-      if (textIdx !== 0) pane.style.display = 'none';
-      const body = el('div', 'plb-text-body', panel.data.body);
-      pane.appendChild(body);
-      if (textIdx === 0) appendDetails(pane);
-      tab.addEventListener('click', () => {
-        tabBar.querySelectorAll('.plb-left-tab:not(.plb-left-tab-pdf)').forEach(t => t.classList.remove('active'));
-        panelWrap.querySelectorAll('.plb-right-pane').forEach(p => p.style.display = 'none');
-        tab.classList.add('active'); pane.style.display = '';
-      });
-      tabBar.appendChild(tab); panelWrap.appendChild(pane);
-    });
-    right.appendChild(tabBar); right.appendChild(panelWrap);
-  } else if (rightPanels.length === 1) {
-    const panel = rightPanels[0];
-    const singleWrap = el('div', 'plb-right-panels');
-    const pane = el('div', 'plb-right-pane');
-    if (panel.kind === 'text') {
-      pane.appendChild(el('div', 'plb-text-body', panel.data.body));
-      appendDetails(pane);
-    } else {
-      appendDetails(pane);
-    }
-    singleWrap.appendChild(pane);
-    right.appendChild(singleWrap);
-  } else {
-    const detailWrap = el('div', 'plb-right-panels');
-    const pane = el('div', 'plb-right-pane');
-    appendDetails(pane);
-    detailWrap.appendChild(pane);
-    right.appendChild(detailWrap);
-  }
-
-  split.appendChild(left); split.appendChild(right);
-  container.appendChild(split);
-}
-
-export function openProjectLb(projectId) {
-  const data = projectDataById[projectId];
-  if (!data) return;
-  plbTitle.textContent = data.project.title;
-  plbTabs.innerHTML = '';
-  plbBody.innerHTML = '';
-  plbTabs.style.display = 'none';
-  projectLb.dataset.project = projectId;
-  buildDesktopProjectLayout(plbBody, data);
-  projectLb.classList.add('open');
-}
-
-function closePlb() { projectLb.classList.remove('open'); delete projectLb.dataset.project; }
-document.getElementById('plb-close').onclick = closePlb;
-projectLb.addEventListener('click', e => { if (e.target === projectLb) closePlb(); });
-
 // ── Global keyboard shortcuts for all lightboxes ─────────────────────────
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     lightbox.classList.remove('open');
-    closePlb();
     document.getElementById('impressum-lightbox')?.classList.remove('open');
   }
   if (lightbox.classList.contains('open')) {

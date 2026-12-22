@@ -83,11 +83,11 @@ async function initDesktop() {
   // Load desktop modules in parallel.
   //   canvas.js   — executes applyTransform() and registers mouse/wheel/touch
   //                 listeners during its own evaluation (side effects only).
-  //   lightbox.js — wires all lightbox close buttons during its own evaluation.
+  //   lightbox.js — wires the image lightbox buttons during its own evaluation.
   const [
     ,                                                    // canvas.js — side effects only
-    { fetchDetail, stripMd, NO_STALE },                  // utils.js
-    { buildProjectNode, registerProjectData },           // nodes.js
+    { fetchDetail },                                     // utils.js
+    { buildProjectNode },                                // nodes.js
     ,                                                    // lightbox.js — side effects only
     { initViewSwitch },                                  // view-switch.js
   ] = await Promise.all([
@@ -102,36 +102,17 @@ async function initDesktop() {
   initViewSwitch();
 
   // ── Build all project nodes ────────────────────────────────────────────
-  // "about" is deliberately excluded from the canvas AND from the list — its
-  // data is still registered so the top-bar "about" link can open it in the
-  // project lightbox, it just never becomes a node or a row.
-  PROJECTS.forEach(p => {
-    fetchDetail(p.id).then(async detail => {
-      const textDefs = Array.isArray(detail.texts) && detail.texts.length
-        ? detail.texts
-        : [{ file: 'description.md', label: 'Overview' }];
-
+  // "about" has no node; it is the last section of the list.
+  CANVAS_PROJECTS.forEach(p => {
+    fetchDetail(p.id).then(detail => {
       const baseDir = `media/projects/${p.id}`;
 
-      const textBodies = await Promise.all(textDefs.map(async t => {
-        const file = t.file || 'description.md';
-        try {
-          const txt = await fetch(`${baseDir}/${file}`, NO_STALE).then(r => r.ok ? r.text() : null);
-          return { label: t.label || 'Overview', body: txt ? stripMd(txt) : null };
-        } catch { return { label: t.label || 'Overview', body: null }; }
-      }));
-
-      const cleanTexts     = textBodies.filter(t => t.body);
       const isAbsolute = u => /^https?:\/\//i.test(u) || u.startsWith('media/');
       const resolve = u => isAbsolute(u) ? u : `${baseDir}/${u}`;
       const resolvedImages = (detail.images || []).map(resolve);
-      const resolvedVideos = (detail.videos || []).map(resolve);
-      detail._resolvedVideos = resolvedVideos;
-      detail._resolvedPoster = detail.poster ? resolve(detail.poster) : null;
       detail._resolvedHero = detail.hero ? resolve(detail.hero) : null;
       detail._resolvedPreview = detail.preview ? resolve(detail.preview) : null;
-      if (p.id === 'about') registerProjectData(p, detail, cleanTexts, resolvedImages);
-      else                  buildProjectNode(p, detail, cleanTexts, resolvedImages);
+      buildProjectNode(p, detail, resolvedImages);
     }).catch(console.error);
   });
 

@@ -1,14 +1,14 @@
 // ─────────────────────────────────────────────
-// View switch — node canvas ⇄ project index.
+// View switch — node canvas ⇄ project list.
 //
-// The boot intro hands straight over to the node canvas; a small toggle at
-// the top of the screen is the only navigation between the two views.
-// Switching is a plain crossfade (see body.list-view in style.css) — the list
-// is a text index with no thumbnails, so there is nothing to fly between.
+// The two views sit above one another like two parts of one page: the canvas
+// on top, the list below. Scrolling down on the canvas slides on to the list,
+// scrolling up from the top of the list slides back. Clicking a node opens
+// that project in the list, and the toggle in the top bar jumps between them.
+// The slide itself is CSS (see body.list-view in style.css).
 // ─────────────────────────────────────────────
 
 import { buildProjectList }  from './list.js';
-import { openProjectLb }      from './lightbox.js';
 import { initThemeButton }    from './theme.js';
 
 // Same path data as media/icons/LOGO.svg (three petals + centre dot).
@@ -21,29 +21,33 @@ const LOGO_PATHS = [
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-let toggleEl, list;
+let toggleEl, list, listReady;
 let isList = false;
 
 export function initViewSwitch() {
   toggleEl = document.getElementById('view-toggle');
 
-  // Built up front so the index is ready the moment it is first shown; its
-  // first project only opens on that first visit (see activateDefault).
-  buildProjectList('desktop-list-view').then(l => { list = l; if (isList) list.activateDefault(); });
+  // The index is built up front; the projects themselves only load on the
+  // first visit (see show() in js/list.js).
+  listReady = buildProjectList('desktop-list-view').then(l => list = l);
 
   buildLogoMark();
 
   toggleEl?.querySelectorAll('button').forEach(btn => {
-    btn.addEventListener('click', () => setView(btn.dataset.view === 'list'));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.view === 'nodes') leaveList();
+      else if (!isList) { enterList(); listReady.then(l => l.show()); }
+    });
   });
 
-  // The bio has no canvas node and no index entry — this link is its only way
-  // in. openProjectLb no-ops until main.js has registered the data, which
-  // lands well inside the boot intro.
   document.getElementById('about-link')
-    ?.addEventListener('click', () => openProjectLb('about'));
+    ?.addEventListener('click', () => openInList('about'));
 
-  initThemeButton(document.querySelector('#top-bar .theme-btn'));
+  document.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('popstate', route);
+  if (location.hash) route();
+
+  initThemeButton(document.querySelector('#top-bar .theme-btn'), { segmented: true });
 
   syncToggle();
 }
@@ -76,7 +80,77 @@ function syncToggle() {
 function setView(wantList) {
   if (wantList === isList) return;
   isList = wantList;
+  switchedAt = performance.now();
+  armed = false;
   syncToggle();
   document.body.classList.toggle('list-view', isList);
-  if (isList) list?.activateDefault();
+}
+
+// Slides to the list with the given project (or 'about') at the top.
+export function openInList(id) {
+  const smooth = isList;   // already there: scroll to it instead of jumping
+  if (isList) history.replaceState(history.state, '', `#${id}`);
+  else enterList(id);
+  listReady.then(l => l.show(id, { smooth }));
+}
+
+// ── Browser history ───────────────────────────────────────────────────────
+// The canvas is the plain address; the list is #<project id>, the same links
+// mobile uses, or #list. Entering the list adds a history step, so the
+// browser's Back button returns to the canvas.
+function enterList(id = 'list') {
+  history.pushState({ fromNodes: true }, '', `#${id}`);
+  setView(true);
+}
+
+function leaveList() {
+  if (!isList) return;
+  setView(false);
+  // Undo the step instead of adding another. A visitor who came in on a
+  // direct link has no canvas step to go back to.
+  if (history.state?.fromNodes) history.back();
+  else history.replaceState(null, '', location.pathname + location.search);
+}
+
+// Shows what the address says: on Back/Forward, and on arrival.
+function route() {
+  const id = location.hash.slice(1);
+  document.getElementById('lightbox').classList.remove('open');
+  setView(!!id);
+  if (id) listReady.then(l => l.show(id === 'list' ? null : id));
+}
+
+// ── Scrolling between the views ───────────────────────────────────────────
+const SLIDE_MS    = 600;   // matches --view-slide in style.css
+const GESTURE_GAP = 150;   // ms without wheel events before a new gesture
+const THRESHOLD   = 60;    // px of scrolling that count as meaning it
+
+let switchedAt = -Infinity, lastWheel = -Infinity;
+let travelled = 0;
+// Whether the current gesture may switch views. One gesture switches at most
+// once, and one that merely scrolls the list up to its top stops there —
+// otherwise trackpad momentum would carry straight on into the other view.
+let armed = false;
+
+function onWheel(e) {
+  if (e.ctrlKey || e.target.closest('#lightbox,#impressum-lightbox,#intro-overlay')) return;
+  const now = performance.now();
+
+  // Leftover momentum from the switch shouldn't scroll the arriving list.
+  if (isList && now - switchedAt < SLIDE_MS && e.cancelable) e.preventDefault();
+
+  if (now - lastWheel > GESTURE_GAP) {
+    travelled = 0;
+    armed = !isList || !!list?.isAtTop(e.target);
+  }
+  lastWheel = now;
+  if (!armed || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+  travelled += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;   // Firefox reports lines
+  if (!isList && travelled > THRESHOLD) {
+    enterList();
+    listReady.then(l => l.show(null, { top: true }));
+  } else if (isList && travelled < -THRESHOLD && list.isAtTop(e.target)) {
+    leaveList();
+  }
 }
