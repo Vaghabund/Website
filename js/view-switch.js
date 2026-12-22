@@ -9,6 +9,7 @@
 
 import { buildProjectList }  from './list.js';
 import { openProjectLb }      from './lightbox.js';
+import { initThemeButton }    from './theme.js';
 
 // Same path data as media/icons/LOGO.svg (three petals + centre dot).
 const LOGO_PATHS = [
@@ -41,6 +42,8 @@ export function initViewSwitch() {
   // lands well inside the boot intro.
   document.getElementById('about-link')
     ?.addEventListener('click', () => openProjectLb('about'));
+
+  initThemeButton(document.querySelector('#top-bar .theme-btn'));
 
   syncToggle();
 }

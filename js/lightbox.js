@@ -4,6 +4,7 @@
 
 import { projectDataById } from './state.js';
 import { el }              from './dom.js';
+import { setImgSrc, themedSrc } from './theme.js';
 
 // ── Image lightbox ────────────────────────────────────────────────────────
 const lightbox = document.getElementById('lightbox');
@@ -14,14 +15,14 @@ let lbImgs = [], lbI = 0;
 
 export function openImgLb(imgs, i) {
   lbImgs = imgs; lbI = i;
-  lbImg.src = lbImgs[lbI];
+  setImgSrc(lbImg, lbImgs[lbI]);
   lbCtr.textContent = `${lbI + 1} / ${lbImgs.length}`;
   lightbox.classList.add('open');
 }
 
 function lbStep(d) {
   lbI = (lbI + d + lbImgs.length) % lbImgs.length;
-  lbImg.src = lbImgs[lbI];
+  setImgSrc(lbImg, lbImgs[lbI]);
   lbCtr.textContent = `${lbI + 1} / ${lbImgs.length}`;
 }
 
@@ -146,7 +147,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
       images.forEach((src, i) => {
         const wrap = el('div', 'plb-gallery-item');
         const img  = document.createElement('img');
-        img.src = src; img.alt = `${project.title} image ${i + 1}`; img.loading = 'lazy';
+        setImgSrc(img, src); img.alt = `${project.title} image ${i + 1}`; img.loading = 'lazy';
         img.style.animationDelay = `${0.08 + i * 0.06}s`;
         img.addEventListener('click', e => { e.stopPropagation(); openImgLb(images, i); });
         wrap.appendChild(img);
@@ -158,7 +159,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
         const probe = new Image();
         probe.onload  = () => resolve({ src, landscape: probe.naturalWidth >= probe.naturalHeight });
         probe.onerror = () => resolve({ src, landscape: true });
-        probe.src = src;
+        probe.src = themedSrc(src);
       }))).then(items => {
         // Pair similar orientations: stable-sort portraits together, landscapes together
         const portraits  = items.filter(x => !x.landscape);
@@ -185,7 +186,7 @@ export function buildDesktopProjectLayout(container, { project, detail, texts, i
             wrap.classList.add('img-full-row');
           }
           const img = document.createElement('img');
-          img.src = src;
+          setImgSrc(img, src);
           img.alt = `${project.title} image ${i + 1}`;
           img.loading = 'lazy';
           img.style.animationDelay = `${0.08 + i * 0.06}s`;

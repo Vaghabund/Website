@@ -133,7 +133,10 @@ function appendNewImages(detailPath, slugs) {
   if (!existsSync(detailPath) || !slugs.length) return;
   const txt = readFileSync(detailPath, 'utf8');
   const listed = new Set([...txt.matchAll(/images\/([^\s"]+)\.webp/g)].map(m => m[1]));
-  const toAdd = slugs.filter(s => !listed.has(s));
+  // "<name>-light" is the dark-theme counterpart of <name>, not its own image.
+  const isLight = s => s.endsWith('-light') && listed.has(s.slice(0, -'-light'.length));
+  slugs.filter(isLight).forEach(s => console.log(`  ${s}.webp: add images/${s.slice(0, -'-light'.length)}.webp to lightVersions: in detail.md`));
+  const toAdd = slugs.filter(s => !listed.has(s) && !isLight(s));
   if (!toAdd.length) return;
 
   const updated = txt.replace(/(\nimages:\n(?:  - .*\n)*)/, match => {

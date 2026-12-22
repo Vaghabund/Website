@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&display=swap" rel="stylesheet">
+<script>
+  // Before the stylesheet, so the page never flashes in the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,6 +39,7 @@
     <button type="button" data-view="list">list</button>
   </div>
   <button type="button" id="about-link">about</button>
+  <button type="button" class="theme-btn"></button>
 </div>
 
 <div id="desktop-list-view"></div>
@@ -38,7 +48,7 @@
   <svg id="dot-grid" style="position:absolute;top:0;left:0;width:4000px;height:3000px;pointer-events:none;">
     <defs>
       <pattern id="dots" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.1)"/>
+        <circle cx="1" cy="1" r="1"/>
       </pattern>
     </defs>
     <rect width="8000" height="4000" fill="url(#dots)"/>

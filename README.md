@@ -136,6 +136,12 @@ The node canvas is the default view; `body.list-view` swaps in `#desktop-list-vi
 
 ---
 
+### `js/theme.js` — light / dark theme
+
+`data-theme` on `<html>` picks the colour tokens in `style.css`. An inline script in `index.html` sets it before first paint (saved choice, else system setting); the `.theme-btn` in the top bar and the mobile bar toggles it. `setImgSrc(img, src)` keeps an image in step with the theme for files listed under `lightVersions` in `detail.md`.
+
+---
+
 ### `js/dom.js` — DOM helpers
 | Export | Description |
 |---|---|

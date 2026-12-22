@@ -35,7 +35,7 @@ function runIntro() {
   const source = document.createElement('canvas');
   source.width = source.height = SIZE;
   const sctx = source.getContext('2d');
-  sctx.fillStyle = '#fff';
+  sctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg-1').trim();
   LOGO_PATHS.forEach(d => sctx.fill(new Path2D(d)));
 
   // Reused each frame: downscaled (averaged) then upscaled (nearest-neighbour)

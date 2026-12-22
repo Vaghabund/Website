@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────
 // Shared utilities: markdown helpers and fetch wrappers.
-// Pure functions — no DOM, no mutable state imports.
 // Used by both the mobile and desktop paths.
 // ─────────────────────────────────────────────
+
+import { registerLightVersions } from './theme.js';
 
 // Fetch option for the project text files (detail.md, description.md…).
 // GitHub Pages lets browsers reuse them for 10 minutes, so right after a
@@ -35,7 +36,7 @@ function parseFrontmatter(txt) {
   txt = txt.replace(/\r\n/g, '\n');
   const m = txt.match(/^---\n([\s\S]*?)\n---/);
   if (!m) return {};
-  const LIST_KEYS = new Set(['images', 'tools', 'links', 'texts', 'videos', 'exhibitions', 'themes']);
+  const LIST_KEYS = new Set(['images', 'tools', 'links', 'texts', 'videos', 'exhibitions', 'themes', 'lightVersions']);
   const out = {};
   const lines = m[1].split('\n');
   let key = null, listKey = null, listObj = null;
@@ -83,15 +84,11 @@ function parseFrontmatter(txt) {
   return out;
 }
 
-// Canvas node cards render at ~230px — swap in the pre-generated -small.webp
-// variant so tiny thumbnails don't pull the full 1600px asset.
-export function toThumb(src) {
-  return src.replace(/\.webp$/i, '-small.webp');
-}
-
 export async function fetchDetail(id) {
   try {
     const txt = await fetch(`media/projects/${id}/detail.md`, NO_STALE).then(r => r.ok ? r.text() : null);
-    return txt ? parseFrontmatter(txt) : {};
+    const detail = txt ? parseFrontmatter(txt) : {};
+    registerLightVersions((detail.lightVersions || []).map(f => `media/projects/${id}/${f}`));
+    return detail;
   } catch { return {}; }
 }

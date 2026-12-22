@@ -2,8 +2,9 @@
 
 /* ─────────────────────────────────────────────
    Design tokens — every colour, type size and tracking value below comes
-   from here. The palette is a dark surface with white at a handful of
-   strengths: fg-* for text and icons, line-* for borders and fills.
+   from here. The palette is one surface with its opposite at a handful of
+   strengths: fg-* for text and icons, line-* for borders and fills. Dark is
+   the base; the light theme overrides the colours below (see js/theme.js).
    ───────────────────────────────────────────── */
 :root {
   --font: 'Inter', system-ui, sans-serif;
@@ -37,6 +38,13 @@
   --scrollbar:       rgba(170,170,170,0.45);
   --scrollbar-hover: rgba(180,180,180,0.62);
 
+  /* Theme-specific bits */
+  color-scheme: dark;
+  --logo-filter:  invert(1);
+  --logo-opacity: 0.52;
+  --badge-shadow: rgba(0,0,0,0.7);
+  --dot:          rgba(255,255,255,0.1);
+
   /* Type scale */
   --fs-3xs: 8px;    /* canvas node labels */
   --fs-2xs: 9px;
@@ -58,6 +66,45 @@
   --ls-caps:      0.08em;    /* small uppercase labels */
   --ls-caps-wide: 0.1em;
   --ls-control:   0.14em;    /* top-bar buttons */
+}
+
+/* Light theme: near-black on warm off-white. --bg equals the background baked
+   into the light pictures. */
+:root[data-theme="light"] {
+  /* Surfaces */
+  --bg:             #f3f4f1;
+  --surface:        rgba(243,244,241,0.94);   /* chrome boxes: header, nodes, toggles */
+  --surface-raised: #f3f4f1;   /* lightbox panels */
+  --backdrop:       rgba(222,222,219,0.92);      /* behind lightboxes */
+  --scrim:          rgba(243,244,241,0.72);   /* controls over media */
+  --scrim-strong:   rgba(243,244,241,0.92);
+  --media-bg:       #eaeae7;               /* image placeholders */
+
+  /* Text & icons — near-black, strongest to faintest */
+  --fg-1: #0a0a0a;
+  --fg-2: rgba(10,10,10,0.88);   /* emphasis, active, hover */
+  --fg-3: rgba(10,10,10,0.78);   /* secondary hover */
+  --fg-4: rgba(10,10,10,0.70);   /* body text */
+  --fg-5: rgba(10,10,10,0.60);   /* muted, idle controls */
+  --fg-6: rgba(10,10,10,0.56);   /* labels */
+  --fg-7: rgba(10,10,10,0.54);    /* footer, faintest */
+
+  /* Lines & fills */
+  --fill-subtle: rgba(10,10,10,0.03);
+  --line-faint:  rgba(10,10,10,0.07);
+  --line:        rgba(10,10,10,0.14);    /* hairline chrome border */
+  --line-strong: rgba(10,10,10,0.20);
+  --line-hover:  rgba(10,10,10,0.32);
+  --line-active: rgba(10,10,10,0.45);
+
+  --scrollbar:       rgba(110,110,110,0.40);
+  --scrollbar-hover: rgba(90,90,90,0.60);
+
+  color-scheme: light;
+  --logo-filter:  none;
+  --logo-opacity: 0.85;
+  --badge-shadow: rgba(0,0,0,0.25);
+  --dot:          rgba(10,10,10,0.14);
 }
 
 img { -webkit-user-drag: none; pointer-events: none; user-select: none; }
@@ -150,8 +197,8 @@ html, body {
   width: 210px;
   max-width: 42vw;
   height: auto;
-  opacity: 0.52;
-  filter: invert(1);
+  opacity: var(--logo-opacity);
+  filter: var(--logo-filter);
 }
 
 #site-header-intro {
@@ -181,7 +228,7 @@ html, body {
 /* Top right: the view toggle, plus the "about" link that opens the bio in
    the project lightbox (the bio has no canvas node and no list row).
    Both share the node/name-banner chrome — square corners, 1px hairline
-   border, near-opaque dark fill — rather than a pill shape. */
+   border, near-opaque page-coloured fill — rather than a pill shape. */
 #top-bar {
   position: fixed;
   top: 18px;
@@ -209,6 +256,36 @@ body.is-mobile #top-bar { display: none; }
   color: var(--fg-2);
   border-color: var(--line-hover);
 }
+
+#dot-grid circle { fill: var(--dot); }
+
+/* Light/dark switch (js/theme.js): boxed in the top bar, bare on mobile. */
+.theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-5);
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-btn:hover { color: var(--fg-2); }
+.theme-btn svg { width: 13px; height: 13px; }
+#top-bar .theme-btn {
+  align-self: stretch;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#top-bar .theme-btn:hover { border-color: var(--line-hover); }
+.m-bar .theme-btn {
+  margin-left: auto;
+  padding: 14px 10px;
+  border: none;
+  background: none;
+  color: var(--fg-1);
+}
+.m-bar .theme-btn svg { width: 16px; height: 16px; }
 
 /* Small segmented toggle. */
 #view-toggle {
@@ -257,7 +334,8 @@ body.is-mobile #top-bar { display: none; }
    painting entirely afterwards. */
 #desktop-list-view {
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0; left: 0; right: 0;
+  bottom: 40px;   /* the footer's own strip, so images never run behind it */
   z-index: 12;
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
@@ -583,7 +661,7 @@ body.is-mobile #logo-mark { display: none; }
 .node-stack-layer-2 { transform: translate(16px, 16px); opacity: 0.30; z-index: -2; }
 .image-count {
   position: absolute; bottom: 6px; right: 8px; z-index: 2;
-  font-size: var(--fs-2xs); color: var(--fg-6); letter-spacing: var(--ls-wide);
+  font-size: var(--fs-2xs); color: #858585; letter-spacing: var(--ls-wide);
 }
 .node-download-badge {
   position: absolute;
@@ -599,7 +677,7 @@ body.is-mobile #logo-mark { display: none; }
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
+  filter: drop-shadow(0 1px 3px var(--badge-shadow));
 }
 
 /* Project lightbox (tabbed project unfold) */
@@ -950,7 +1028,7 @@ body.is-mobile #mobile-view.menu-open { overflow: hidden; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.m-bar-mark img { display: block; height: 13px; width: auto; filter: invert(1); opacity: 0.9; }
+.m-bar-mark img { display: block; height: 13px; width: auto; filter: var(--logo-filter); opacity: 0.9; }
 .m-bar-btn {
   padding: 8px 0 8px 16px;
   border: none;

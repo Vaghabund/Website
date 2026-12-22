@@ -20,6 +20,7 @@ import PROJECTS                   from '../projects.js';
 import { stripMd, fetchDetail, NO_STALE } from './utils.js';
 import { el }                     from './dom.js';
 import { createVideoWrap, openImgLb } from './lightbox.js';
+import { setImgSrc, initThemeButton } from './theme.js';
 
 const isAbsolute = u => /^https?:\/\//i.test(u) || u.startsWith('media/');
 const ARROW_OUT  = '↗'; // ↗
@@ -177,8 +178,8 @@ function buildSection(data) {
   const openAt = src => openImgLb(all, Math.max(0, all.indexOf(src)));
   const img = (src, cls, eager = false) => {
     const i = el('img', cls);
-    i.src = src; i.alt = p.title;
     i.loading = eager ? 'eager' : 'lazy';
+    setImgSrc(i, src); i.alt = p.title;
     i.decoding = 'async';
     i.addEventListener('click', () => openAt(src));
     return i;
@@ -321,7 +322,10 @@ export async function buildMobileList() {
   menuBtn.type = 'button';
   menuBtn.setAttribute('aria-expanded', 'false');
   menuBtn.addEventListener('click', () => setMenu(menu.hidden));
-  bar.append(mark, menuBtn);
+  const themeBtn = el('button', 'theme-btn');
+  themeBtn.type = 'button';
+  initThemeButton(themeBtn);
+  bar.append(mark, themeBtn, menuBtn);
 
   // ── Menu ──
   const extras = [{ id: 'about', label: 'About', onClick: () => go('about') }];

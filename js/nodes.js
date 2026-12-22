@@ -9,7 +9,7 @@ import { state, projectDataById, projectNodeById } from './state.js';
 import { SZ }                                from './layout.js';
 import { el, placeCentered }                 from './dom.js';
 import { openProjectLb }                    from './lightbox.js';
-import { toThumb }                           from './utils.js';
+import { setImgSrc }                         from './theme.js';
 import { bindThemeLineHover, refreshLines }  from './theme-lines.js';
 
 // ── Shared node shell ─────────────────────────────────────────────────────
@@ -148,7 +148,7 @@ function bindImagePreview(nodeEl, stack, src) {
       img.addEventListener('load', () => {
         if (nodeEl.matches(':hover')) img.classList.add('is-shown');
       });
-      img.src = src;
+      setImgSrc(img, src, { thumb: true });
       stack.appendChild(img);
     }
     if (img.complete && img.naturalWidth) img.classList.add('is-shown');
@@ -172,7 +172,7 @@ export function buildProjectNode(p, detail, texts, images) {
   for (let s = stackCount; s >= 1; s--) {
     const layer = el('div', `node-stack-layer node-stack-layer-${s}`);
     const layerImg = document.createElement('img');
-    layerImg.src     = toThumb(imageSrcs[s]);
+    setImgSrc(layerImg, imageSrcs[s], { thumb: true });
     layerImg.alt     = '';
     layerImg.loading = 'lazy';
     layer.appendChild(layerImg);
@@ -182,7 +182,8 @@ export function buildProjectNode(p, detail, texts, images) {
   const stack = el('div', 'image-stack');
   const img   = document.createElement('img');
   const heroSrc = detail._resolvedHero || imageSrcs[0];
-  img.src = heroSrc ? toThumb(heroSrc) : 'media/icons/LOGO.svg';
+  if (heroSrc) setImgSrc(img, heroSrc, { thumb: true });
+  else img.src = 'media/icons/LOGO.svg';
   img.alt = `${p.title} preview`; img.loading = 'lazy';
   stack.appendChild(img);
   if (imageSrcs.length > 1) stack.appendChild(el('div', 'image-count', String(imageSrcs.length)));
@@ -192,7 +193,7 @@ export function buildProjectNode(p, detail, texts, images) {
     bindVideoPreview(nodeEl, stack, detail._resolvedPreview);
   } else {
     const alt = imageSrcs.find(s => s !== heroSrc);
-    if (alt) bindImagePreview(nodeEl, stack, toThumb(alt));
+    if (alt) bindImagePreview(nodeEl, stack, alt);
   }
 
   nodeEl.addEventListener('click', e => {
