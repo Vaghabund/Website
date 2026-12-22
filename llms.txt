@@ -8,7 +8,7 @@ Joel's architecture background gives him fluency in systems thinking and spatial
 - **Photogrammetry and 3D reconstruction:** research (his master's thesis), tooling for Gaussian Splatting, and 3D capture.
 - **Physical and spatial experiences:** custom hardware, 3D-printed objects, installations and exhibited work.
 
-Site: https://www.tenenberg.work (a canvas-based single-page app rendered with JavaScript, so the HTML itself holds no project content; the text for each project is plain markdown linked below). Contact: joel@tenenberg.net. Code: https://github.com/Vaghabund
+Site: https://www.tenenberg.work (a canvas-based single-page app rendered with JavaScript, so the HTML itself holds no project content; the text for each project is plain markdown linked below). Contact: joeltenenberg@gmail.com. Code: https://github.com/Vaghabund
 
 ## About
 

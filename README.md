@@ -34,6 +34,7 @@ js/
 
 media/
   projects/{id}/    One folder per project, including about/
+  fonts/            Inter (variable, latin + latin-ext), self-hosted, with its licence
   icons/            Site header SVG and other UI icons
 ```
 
@@ -158,7 +159,7 @@ The node canvas is the default view and the list sits below it; `body.list-view`
 ---
 
 ### `js/footer.js` — footer and impressum
-No imports. Self-contained. `buildFooter()` creates the footer DOM (Instagram link, dynamic copyright year, Impressum button) and the `#impressum-lightbox` with TMG § 5 legal text.
+No imports. Self-contained. `buildFooter()` creates the footer DOM (Contact email link, Instagram link, dynamic copyright year, Impressum & Privacy button) and the `#impressum-lightbox` with both texts. The privacy text lists every outside service the site loads from (GitHub Pages, Cloudflare R2); update it when that changes.
 
 ---
 

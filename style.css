@@ -1,3 +1,19 @@
+/* Inter, served from this site so visitors never connect to Google. */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(media/fonts/inter-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(media/fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 /* ─────────────────────────────────────────────
@@ -25,7 +41,6 @@
   --fg-4: rgba(255,255,255,0.55);   /* body text */
   --fg-5: rgba(255,255,255,0.42);   /* muted, idle controls */
   --fg-6: rgba(255,255,255,0.28);   /* labels */
-  --fg-7: rgba(255,255,255,0.2);    /* footer, faintest */
 
   /* Lines & fills */
   --fill-subtle: rgba(255,255,255,0.04);
@@ -87,7 +102,6 @@
   --fg-4: rgba(10,10,10,0.70);   /* body text */
   --fg-5: rgba(10,10,10,0.60);   /* muted, idle controls */
   --fg-6: rgba(10,10,10,0.56);   /* labels */
-  --fg-7: rgba(10,10,10,0.54);    /* footer, faintest */
 
   /* Lines & fills */
   --fill-subtle: rgba(10,10,10,0.03);
@@ -347,8 +361,7 @@ body.is-mobile #top-bar { display: none; }
 :root { --view-slide: 0.6s; }   /* matches SLIDE_MS in js/view-switch.js */
 #desktop-list-view {
   position: fixed;
-  top: 0; left: 0; right: 0;
-  bottom: 40px;   /* the footer's own strip, so images never run behind it */
+  inset: 0;
   z-index: 12;
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
@@ -379,7 +392,8 @@ body.list-view #canvas-root {
   overflow-y: auto;
   /* Clears the floating site header. The document starts at 92px; the extra
      4px puts the first year on the same baseline as the project title. */
-  padding: 96px 16px 64px 20px;
+  padding: 96px 16px 24px 20px;
+  margin-bottom: 105px;   /* ends above the footer stack */
 }
 .idx-group + .idx-group { margin-top: 26px; }
 .idx-year {
@@ -416,7 +430,7 @@ body.list-view #canvas-root {
 .ix-doc {
   overflow-y: auto;
   min-width: 0;
-  padding: 92px 32px 120px 8px;
+  padding: 92px 0 120px 8px;
   scroll-padding-top: 92px;
 }
 .ix-project {
@@ -428,6 +442,10 @@ body.list-view #canvas-root {
   align-items: start;
   padding-bottom: 120px;
 }
+/* Ends 20px from the window's edge, in line with the top bar. Measured from the
+   window, not the scroller, whose scrollbar differs between systems; 278px is
+   the index plus the document's left padding. */
+#desktop-list-view .ix-project { width: calc(100vw - 278px - 20px); }
 .ix-info {
   /* Sticky offsets count from the scroller's content box, which already
      starts below its 92px top padding. */
@@ -435,7 +453,7 @@ body.list-view #canvas-root {
   top: 0;
   /* Opened text taller than the view scrolls by itself. Otherwise its end
      would only come into sight after scrolling past all the images. The
-     height is the view minus footer strip, top padding and a small margin. */
+     height is the view minus top padding and a margin at the bottom. */
   max-height: calc(100vh - 156px);
   overflow-y: auto;
   scrollbar-gutter: stable;   /* no reflow when the scrollbar appears */
@@ -515,7 +533,7 @@ body.list-view #canvas-root {
 .ix-hero { height: auto; }
 /* The lead never fills the view, so the next image always shows below it;
    what doesn't fit is cropped top and bottom, keeping the full width.
-   270px: footer strip, top padding, gap, and 128px of the next image. */
+   270px: top padding, gap, and 168px of the next image. */
 #desktop-list-view .ix-hero,
 #desktop-list-view .ix-lead .plb-video {
   max-height: calc(100vh - 270px);
@@ -536,8 +554,8 @@ body.list-view #canvas-root {
 }
 
 /* About closes the list. Tall enough that it can still scroll up to the top:
-   the view minus footer strip and the document's own padding. */
-#desktop-list-view .ix-about { min-height: calc(100vh - 252px); padding-bottom: 0; }
+   the view minus the document's own padding. */
+#desktop-list-view .ix-about { min-height: calc(100vh - 212px); padding-bottom: 0; }
 #desktop-list-view .about-img { display: block; width: 100%; max-width: 420px; margin: 0; }
 
 /* Corner brand mark — decorative only. pointer-events:none so it can never
@@ -861,7 +879,7 @@ body.is-mobile #mobile-view.menu-open { overflow: hidden; }
   background: var(--bg);
 }
 .m-menu[hidden] { display: none; }
-.m-menu .idx { padding: 24px 20px 64px; overflow: visible; }
+.m-menu .idx { margin: 0; padding: 24px 20px 64px; overflow: visible; }
 .m-menu .idx-year {
   margin-bottom: 6px;
   font-size: var(--fs-m);
@@ -910,55 +928,49 @@ body.is-mobile #mobile-view.menu-open { overflow: hidden; }
 /* Footer: at the end of the document rather than floating over it. */
 body.is-mobile #site-footer {
   position: static;
-  height: auto;
-  flex-wrap: wrap;
-  justify-content: flex-start;
+  flex-flow: row wrap;
   gap: 8px 20px;
   padding: 24px 20px 40px;
   border-top: 1px solid var(--line);
+  font-size: var(--fs-m);
+  letter-spacing: var(--ls-caps);
 }
-body.is-mobile .footer-socials a,
-body.is-mobile .footer-copy,
-body.is-mobile .footer-impressum { font-size: var(--fs-m); color: var(--fg-5); }
+body.is-mobile .footer-copy { color: inherit; }
 
 
 /* ─────────────────────────────────────────────
    Footer
    ───────────────────────────────────────────── */
+/* A small stack at the bottom of the index column, in both views. */
 #site-footer {
   position: fixed;
-  bottom: 0; left: 0; right: 0;
-  height: 40px;
+  bottom: 20px; left: 20px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  padding: 0 20px;
-  pointer-events: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: var(--fs-s);
+  line-height: 14px;
+  letter-spacing: var(--ls-text);
+  color: var(--fg-5);
+  pointer-events: none;   /* scrolling over it reaches the view behind */
   z-index: 50;
 }
-#site-footer * { pointer-events: auto; }
-.footer-socials {
-  display: flex; gap: 14px; align-items: center;
-}
-.footer-socials a {
-  font-size: var(--fs-xs); letter-spacing: var(--ls-caps);
-  color: var(--fg-7); text-decoration: none;
+#site-footer a, #site-footer button {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
   transition: color 0.15s;
 }
-.footer-socials a:hover { color: var(--fg-4); }
-.footer-copy {
-  font-size: var(--fs-xs); letter-spacing: var(--ls-caps);
-  color: var(--fg-7);
-}
-.footer-impressum {
-  font-size: var(--fs-xs); letter-spacing: var(--ls-caps);
-  color: var(--fg-7);
-  background: none; border: none;
-  cursor: pointer; font-family: inherit;
-  transition: color 0.15s; padding: 0;
-}
-.footer-impressum:hover { color: var(--fg-4); }
+#site-footer a:hover, #site-footer button:hover { color: var(--fg-2); }
+.footer-copy { order: 1; color: var(--fg-6); }
 
 /* ─────────────────────────────────────────────
    Impressum lightbox
@@ -974,16 +986,21 @@ body.is-mobile .footer-impressum { font-size: var(--fs-m); color: var(--fg-5); }
   padding: 36px 40px;
   border: 1px solid var(--line);
   background: var(--surface-raised);
-  font-size: var(--fs-m); line-height: 1.85;
+  font-size: var(--fs-m); line-height: 1.6;
   color: var(--fg-5);
-  white-space: pre-wrap;
   scrollbar-width: thin; scrollbar-color: var(--line) transparent;
 }
-#imp-title {
-  font-size: var(--fs-xs); font-weight: 500;
-  color: var(--fg-6); letter-spacing: var(--ls-caps);
-  text-transform: uppercase; margin-bottom: 18px;
+#imp-inner h2 {
+  font-size: var(--fs-m); font-weight: 600;
+  color: var(--fg-2); margin-bottom: 12px;
 }
+#imp-inner p + h2 { margin-top: 36px; }
+#imp-inner h3 {
+  font-size: inherit; font-weight: 500;
+  color: var(--fg-3); margin: 20px 0 4px;
+}
+#imp-inner p + p { margin-top: 10px; }
+#imp-inner a { color: var(--fg-3); }
 #imp-close {
   position: fixed; top: 16px; right: 20px;
   background: none; border: none; color: var(--fg-5);

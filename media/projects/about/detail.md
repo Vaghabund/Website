@@ -5,5 +5,5 @@ links:
   - label: "GitHub"
     url: "https://github.com/Vaghabund"
   - label: "Email"
-    url: "mailto:joel@tenenberg.net"
+    url: "mailto:joeltenenberg@gmail.com"
 ---
