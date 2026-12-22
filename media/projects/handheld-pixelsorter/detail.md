@@ -2,6 +2,7 @@
 year: "2025"
 themes:
   - physical-object
+  - interface-design
 tools:
   - Rust
   - egui

@@ -18,6 +18,8 @@ const THEME_LABELS = {
   'generative-ai':      'Generative AI',
   'physical-object':    'Physical Object',
   'critical-theory':    'Critical Theory',
+  'comfyui':            'ComfyUI',
+  'interface-design':   'Interface Design',
 };
 
 let svg = null;

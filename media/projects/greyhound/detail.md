@@ -2,6 +2,7 @@
 year: "2025"
 themes:
   - generative-ai
+  - comfyui
 tools:
   - ComfyUI
   - Wan2.2 14B

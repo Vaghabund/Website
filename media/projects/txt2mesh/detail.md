@@ -2,6 +2,7 @@
 year: "2026"
 themes:
   - generative-ai
+  - comfyui
   - plugin-engineering
 tools:
   - Python

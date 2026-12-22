@@ -59,6 +59,12 @@ const PROJECTS = [
     x: 0,
     y: 0,
   },
+  {
+    id: 'gendeck',
+    title: 'Gendeck',
+    x: 0,
+    y: 0,
+  },
 ];
 
 export default PROJECTS;
