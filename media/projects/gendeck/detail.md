@@ -16,4 +16,7 @@ images:
   - images/gendeck-deck.webp
   - images/gendeck-diagram.webp
   - images/gendeck-interface.webp
+lightVersions:
+  - images/gendeck-deck.webp
+  - images/gendeck-diagram.webp
 ---

@@ -17,7 +17,9 @@ texts:
   - file: description.md
     label: "Overview"
 images:
+  - images/c4d2gs-chair.webp
   - images/c4d2gs-diagram.webp
-  - images/banner.webp
-  - images/comparison.webp
+lightVersions:
+  - images/c4d2gs-chair.webp
+  - images/c4d2gs-diagram.webp
 ---
