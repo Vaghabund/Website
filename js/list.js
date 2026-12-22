@@ -3,7 +3,7 @@
 //
 // Both platforms render the same thing: one long document with every
 // project stacked in order, newest first. Each project is a section with a
-// title, a hairline, a few lines of meta, a short text (the rest behind
+// title, a hairline, a short text (the rest and the facts behind
 // "Read more"), its links, then its media — video or hero full width, the
 // remaining images in a two-column grid.
 //
@@ -107,9 +107,9 @@ function layoutGrid(cells) {
 }
 
 // ── Section builder ──────────────────────────────────────────────────────
-// Splits text into paragraphs; the first stays visible, the rest (and any
-// extra text tabs) fold behind "Read more".
-function buildText({ texts }) {
+// Splits text into paragraphs; the first stays visible, the rest (any extra
+// texts, then the facts) fold behind "Read more".
+function buildText({ texts, detail }) {
   const wrap = el('div', 'ix-text');
   const paras = [];
   texts.forEach((t, ti) => {
@@ -126,6 +126,8 @@ function buildText({ texts }) {
     if (open && x.text) { wrap.appendChild(node); shown += x.text.length; open = shown < 120; }
     else { open = false; more.appendChild(node); }
   });
+  const facts = buildFacts(detail);
+  if (facts) more.appendChild(facts);
   if (more.childNodes.length) {
     more.hidden = true;
     const btn = el('button', 'ix-read', 'Read more');
@@ -139,6 +141,19 @@ function buildText({ texts }) {
   return wrap;
 }
 
+// Year, tools and exhibitions, or null if there are none.
+function buildFacts({ year, tools, exhibitions }) {
+  const facts = el('dl', 'ix-facts');
+  const add = (label, lines) => {
+    facts.appendChild(el('dt', '', label));
+    lines.forEach(l => facts.appendChild(el('dd', '', l)));
+  };
+  if (year) add('Year', [year]);
+  if (tools?.length) add('Tools', [tools.join(' · ')]);
+  if (exhibitions?.length) add('Exhibited', exhibitions);
+  return facts.childNodes.length ? facts : null;
+}
+
 function buildSection(data) {
   const { p, detail, images, videos } = data;
   const section = el('article', 'ix-project');
@@ -149,19 +164,7 @@ function buildSection(data) {
   const info = el('div', 'ix-info');
   info.appendChild(el('h2', 'ix-title', p.title));
 
-  const meta = el('div', 'ix-meta');
-  if (detail.year) meta.appendChild(el('div', 'ix-meta-main', detail.year));
-  if (detail.tools?.length) meta.appendChild(el('div', '', detail.tools.join(' · ')));
-  if (meta.childNodes.length) info.appendChild(meta);
-
-  if (data.texts.length) info.appendChild(buildText(data));
-
-  if (detail.exhibitions?.length) {
-    const ex = el('div', 'ix-exhibitions');
-    ex.appendChild(el('div', 'ix-label', 'Exhibited'));
-    detail.exhibitions.forEach(e => ex.appendChild(el('div', '', e)));
-    info.appendChild(ex);
-  }
+  info.appendChild(buildText(data));
 
   const links = el('div', 'ix-links');
   (detail.links || []).forEach(l => {
@@ -269,6 +272,38 @@ function scrollSpy(root, sections, setActive) {
   sections.forEach(s => io.observe(s));
 }
 
+// ── Scrolling to a project ───────────────────────────────────────────────
+// Images above a project load late and push it down. After a jump, `pinned`
+// keeps the project in place until the visitor scrolls themself; a smooth
+// scroll (`heading`) corrects its course once it comes to rest.
+// `offset` returns the height to leave free above the project.
+function projectScroller(scroller, offset) {
+  let pinned = null, heading = null, restTimer = 0;
+  const reset = () => { pinned = heading = null; };
+
+  function to(id, smooth = false) {
+    const section = scroller.querySelector(`#p-${CSS.escape(id)}`);
+    if (!section) return false;
+    const distance = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset();
+    const arrived = !smooth || Math.abs(distance) < 2;
+    pinned  = arrived ? id : null;
+    heading = arrived ? null : id;
+    scroller.scrollBy({ top: distance, behavior: smooth ? 'smooth' : 'auto' });
+    return true;
+  }
+
+  const resizes = new ResizeObserver(() => { if (pinned) to(pinned); });
+  ['wheel', 'pointerdown', 'keydown'].forEach(type =>
+    scroller.addEventListener(type, reset, { capture: true, passive: true }));
+  // A pause in scroll events rather than `scrollend`, which older iPhones lack.
+  scroller.addEventListener('scroll', () => {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => { if (heading) to(heading, true); }, 150);
+  }, { passive: true });
+
+  return { to, reset, watch: sections => sections.forEach(s => resizes.observe(s)) };
+}
+
 // ── Desktop ───────────────────────────────────────────────────────────────
 // Returns { show, isAtTop } for js/view-switch.js. The document is built on the
 // first show(), so a visitor who stays on the canvas never pays for its images.
@@ -278,29 +313,11 @@ export async function buildProjectList(containerId) {
 
   const groups = await loadGroups();
   const doc = el('main', 'ix-doc');
-  const { nav, setActive } = buildIndexNav(groups, id => scrollToProject(id, true),
-    [{ id: 'about', label: 'About', onClick: () => scrollToProject('about', true) }]);
+  const { nav, setActive } = buildIndexNav(groups, id => scroll.to(id, true),
+    [{ id: 'about', label: 'About', onClick: () => scroll.to('about', true) }]);
   container.append(nav, doc);
 
-  // Images above a project load late and push it down. Until the visitor
-  // scrolls themself, `pinned` keeps the project they opened in place, and
-  // `heading` lets a smooth scroll correct its course when it arrives.
-  let pinned = null, heading = null;
-  const resizes = new ResizeObserver(() => { if (pinned) scrollToProject(pinned); });
-  ['wheel', 'pointerdown', 'keydown'].forEach(type =>
-    container.addEventListener(type, () => { pinned = heading = null; }, { capture: true, passive: true }));
-  doc.addEventListener('scrollend', () => { if (heading) scrollToProject(heading, true); });
-
-  function scrollToProject(id, smooth = false) {
-    const section = doc.querySelector(`#p-${CSS.escape(id)}`);
-    if (!section) return;
-    const distance = section.getBoundingClientRect().top - doc.getBoundingClientRect().top
-      - parseFloat(getComputedStyle(doc).scrollPaddingTop);
-    const arrived = !smooth || Math.abs(distance) < 2;
-    pinned  = arrived ? id : null;
-    heading = arrived ? null : id;
-    doc.scrollBy({ top: distance, behavior: smooth ? 'smooth' : 'auto' });
-  }
+  const scroll = projectScroller(doc, () => parseFloat(getComputedStyle(doc).scrollPaddingTop));
 
   async function build() {
     const [sections, aboutData] = await Promise.all([buildDocument(doc, groups), loadAbout()]);
@@ -315,7 +332,7 @@ export async function buildProjectList(containerId) {
     }
     scrollSpy(doc, sections, setActive);
     setActive(sections[0]?.dataset.id);
-    sections.forEach(s => resizes.observe(s));
+    scroll.watch(sections);
   }
 
   let built = null;
@@ -323,12 +340,13 @@ export async function buildProjectList(containerId) {
     // Scrolls to project `id`, or to the very top; with neither, the list
     // stays where it was last left.
     async show(id = null, { smooth = false, top = false } = {}) {
-      if (top) { pinned = heading = null; doc.scrollTop = 0; }
+      if (top) { scroll.reset(); doc.scrollTop = 0; }
       await (built ??= build());
-      if (id) scrollToProject(id, smooth);
+      if (id) scroll.to(id, smooth);
     },
-    // `target` is what the mouse is over: the index has its own scroll.
-    isAtTop: target => doc.scrollTop <= 0 && !(nav.contains(target) && nav.scrollTop > 0),
+    // `target` is what the mouse is over: the index and a
+    // long opened text have their own scroll.
+    isAtTop: target => doc.scrollTop <= 0 && !(target.closest('.idx, .ix-info')?.scrollTop > 0),
   };
 }
 
@@ -413,6 +431,8 @@ export async function buildMobileList() {
   if (footer) view.appendChild(footer);
 
   scrollSpy(view, sections, setActive);
+  const scroll = projectScroller(view, () => bar.offsetHeight);
+  scroll.watch(view.querySelectorAll('.ix-project'));
 
   function setMenu(open) {
     menu.hidden = !open;
@@ -426,13 +446,9 @@ export async function buildMobileList() {
   function route(smooth = false) {
     setMenu(false);
     const id = location.hash.slice(1);
-    const target = id && view.querySelector(`#p-${CSS.escape(id)}`);
-    if (target) {
-      const top = target.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - bar.offsetHeight;
-      view.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
-    } else {
-      view.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
-    }
+    if (id && scroll.to(id, smooth)) return;
+    scroll.reset();
+    view.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
   }
 
   function go(id) {

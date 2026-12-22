@@ -377,8 +377,9 @@ body.list-view #canvas-root {
 /* ── Index: year headings over uppercase titles ─────────────────────────── */
 .idx {
   overflow-y: auto;
-  /* Clears the floating site header, which ends ~60px down. */
-  padding: 92px 16px 64px 20px;
+  /* Clears the floating site header. The document starts at 92px; the extra
+     2.4px puts the first year on the same baseline as the larger title. */
+  padding: 94.4px 16px 64px 20px;
 }
 .idx-group + .idx-group { margin-top: 22px; }
 .idx-year {
@@ -433,6 +434,14 @@ body.list-view #canvas-root {
      starts below its 92px top padding. */
   position: sticky;
   top: 0;
+  /* Opened text taller than the view scrolls by itself. Otherwise its end
+     would only come into sight after scrolling past all the images. The
+     height is the view minus footer strip, top padding and a small margin. */
+  max-height: calc(100vh - 156px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;   /* no reflow when the scrollbar appears */
+  padding-right: 6px;
+  margin-right: -16px;   /* the scrollbar sits in the column gap */
   min-width: 0;
   font-size: var(--fs-base);
   line-height: 1.6;
@@ -448,8 +457,6 @@ body.list-view #canvas-root {
   text-transform: uppercase;
   color: var(--fg-1);
 }
-.ix-meta { margin-top: 12px; color: var(--fg-5); }
-.ix-meta-main { color: var(--fg-2); }
 .ix-text { margin-top: 18px; }
 .ix-text p + p, .ix-more-text p { margin-top: 0.9em; }
 .ix-more-text { margin-top: 0.9em; }
@@ -474,8 +481,9 @@ body.list-view #canvas-root {
   text-decoration-color: var(--line-active);
   cursor: pointer;
 }
-.ix-label { color: var(--fg-2); }
-.ix-exhibitions { margin-top: 18px; color: var(--fg-5); }
+.ix-facts { margin-top: 1.6em; color: var(--fg-5); }
+.ix-facts dt { color: var(--fg-2); }
+.ix-facts dd + dt { margin-top: 0.7em; }
 .ix-links {
   display: flex;
   flex-wrap: wrap;
@@ -517,7 +525,7 @@ body.list-view #canvas-root {
 
 @media (max-width: 960px) {
   .ix-project { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .ix-info { position: static; }
+  .ix-info { position: static; max-height: none; overflow: visible; padding-right: 0; margin-right: 0; }
 }
 
 /* About closes the list. Tall enough that it can still scroll up to the top:
