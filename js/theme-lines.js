@@ -22,11 +22,9 @@ const THEME_LABELS = {
   'interface-design':   'Interface Design',
 };
 
-let svg = null;
-function getSvg() {
-  if (!svg) svg = document.getElementById('theme-line-overlay');
-  return svg;
-}
+// Lines sit under the node cards, labels in a second overlay above them.
+const lineSvg  = document.getElementById('theme-line-overlay');
+const labelSvg = document.getElementById('theme-label-overlay');
 
 function nodeCenter(nodeEl) {
   return {
@@ -39,47 +37,61 @@ function themesOf(id) {
   return projectDataById[id]?.detail?.themes || [];
 }
 
-// Quadratic-bezier "noodle" that routes inward toward the canvas centre
-// (the hub all the ring-arranged nodes sit around) before curving back out
-// to the destination — a hub-and-spoke chord rather than a direct bow.
-//
-// The old version pulled each endpoint toward the centre independently and
-// fanned them with a pseudo-random per-pair jitter, which routed unrelated
-// noodles through roughly the same central region and made them cross
-// arbitrarily. This version instead places a single control point on the
-// radius at the pair's *angular midpoint*, pulled toward the centre by an
-// amount proportional to how far apart the two nodes are around the ring —
-// neighbours get a shallow arc that hugs the ring, opposite-side pairs dip
-// close to the hub. That's a standard circular-chord layout: it only
-// crosses another noodle when the two connections are genuinely
-// interleaved around the ring, not because of arbitrary routing.
+// Quadratic-bezier "noodle" with its control point on the canvas centre (the
+// hub the ring-arranged nodes sit around). Every connection, neighbours
+// included, therefore bends through the open middle, and its midpoint — where
+// the label goes — lands halfway between the nodes' own midpoint and the hub.
 function noodlePath(x1, y1, x2, y2) {
-  const a1 = Math.atan2(y1 - CANVAS_CY, x1 - CANVAS_CX);
-  const a2 = Math.atan2(y2 - CANVAS_CY, x2 - CANVAS_CX);
-  let diff = a2 - a1;
-  while (diff >  Math.PI) diff -= 2 * Math.PI;
-  while (diff < -Math.PI) diff += 2 * Math.PI;
-  const midAngle    = a1 + diff / 2;
-  const angularSpan = Math.abs(diff); // 0 (neighbours) .. PI (opposite sides)
-
-  const r1 = Math.hypot(x1 - CANVAS_CX, y1 - CANVAS_CY);
-  const r2 = Math.hypot(x2 - CANVAS_CX, y2 - CANVAS_CY);
-  const pull = 0.15 + 0.65 * (angularSpan / Math.PI); // 0.15..0.8 toward centre
-  const cr = ((r1 + r2) / 2) * (1 - pull);
-  const cx = CANVAS_CX + cr * Math.cos(midAngle);
-  const cy = CANVAS_CY + cr * Math.sin(midAngle);
-
   return {
-    d: `M ${x1},${y1} Q ${cx},${cy} ${x2},${y2}`,
-    // Point at t=0.5 on a quadratic bezier: 0.25·P0 + 0.5·P1 + 0.25·P2
-    midX: 0.25 * x1 + 0.5 * cx + 0.25 * x2,
-    midY: 0.25 * y1 + 0.5 * cy + 0.25 * y2,
+    d: `M ${x1},${y1} Q ${CANVAS_CX},${CANVAS_CY} ${x2},${y2}`,
+    pointAt(t) {
+      const a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
+      return {
+        x: a * x1 + b * CANVAS_CX + c * x2,
+        y: a * y1 + b * CANVAS_CY + c * y2,
+      };
+    },
   };
 }
 
+// ── Label placement ───────────────────────────────────────────────────────
+const LABEL_GAP    = 8;  // clear space kept around a label, canvas px
+const STACK_OFFSET = 16; // image-stack layers peek out this far right/below
+
+function nodeRect(nodeEl) {
+  const { cx, cy } = nodeCenter(nodeEl);
+  const x = parseInt(nodeEl.style.left) || 0;
+  const y = parseInt(nodeEl.style.top)  || 0;
+  return { x1: x, y1: y, x2: 2 * cx - x + STACK_OFFSET, y2: 2 * cy - y + STACK_OFFSET };
+}
+
+function labelRect({ x, y }, w, h) {
+  return {
+    x1: x - w / 2 - LABEL_GAP, y1: y - h / 2 - LABEL_GAP,
+    x2: x + w / 2 + LABEL_GAP, y2: y + h / 2 + LABEL_GAP,
+  };
+}
+
+const overlaps = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+
+// Starts at the middle of the noodle and slides outward along it, alternating
+// sides, to the nearest spot clear of every obstacle (cards and labels already
+// placed). Falls back to the middle — still readable, as labels paint on top.
+function placeLabel(noodle, w, h, obstacles) {
+  for (let step = 0; step <= 0.4; step += 0.02) {
+    for (const t of [0.5 + step, 0.5 - step]) {
+      const point = noodle.pointAt(t);
+      const rect  = labelRect(point, w, h);
+      if (!obstacles.some(o => overlaps(rect, o))) return { point, rect };
+    }
+  }
+  const point = noodle.pointAt(0.5);
+  return { point, rect: labelRect(point, w, h) };
+}
+
 function clearLines() {
-  const s = getSvg();
-  if (s) s.innerHTML = '';
+  lineSvg.innerHTML = '';
+  labelSvg.innerHTML = '';
 }
 
 // id of the project currently showing lines, or null. Tracked so drag/resize
@@ -92,12 +104,12 @@ let hoveredId = null;
 // nodes) to call on every drag/resize move for live-following noodles.
 function render() {
   clearLines();
-  const s = getSvg();
   const fromEl = projectNodeById[hoveredId];
   const themes = themesOf(hoveredId);
-  if (!s || !fromEl || !themes.length) return;
+  if (!fromEl || !themes.length) return;
 
   const from = nodeCenter(fromEl);
+  const obstacles = Object.values(projectNodeById).map(nodeRect);
 
   Object.keys(projectNodeById).forEach(otherId => {
     if (otherId === hoveredId) return;
@@ -111,33 +123,40 @@ function render() {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', noodle.d);
     path.setAttribute('class', 'theme-line');
-    s.appendChild(path);
+    lineSvg.appendChild(path);
 
     const label = document.createElementNS(SVG_NS, 'text');
-    label.setAttribute('x', noodle.midX);
-    label.setAttribute('y', noodle.midY);
     label.setAttribute('class', 'theme-line-label');
     label.textContent = shared.map(t => THEME_LABELS[t] || t).join(' · ');
-    s.appendChild(label);
+    labelSvg.appendChild(label);
+
+    const { width, height } = label.getBBox();
+    const { point, rect } = placeLabel(noodle, width, height, obstacles);
+    label.setAttribute('x', point.x);
+    label.setAttribute('y', point.y);
+    obstacles.push(rect);
   });
 }
 
 function drawLinesFrom(id) {
   hoveredId = id;
   render();
-  // Fade the whole overlay in on the next frame, rather than snapping in —
+  // Fade both overlays in on the next frame, rather than snapping in —
   // simpler than per-line fades, and the whole constellation reads as one
   // reveal. On mouseleave we only fade it back out (see hideLines) and
   // leave the now-invisible lines in place; the next drawLinesFrom() call
   // clears them at its own start, so there's nothing to clean up here.
-  const s = getSvg();
-  if (s) requestAnimationFrame(() => s.classList.add('visible'));
+  requestAnimationFrame(() => {
+    if (!hoveredId) return;
+    lineSvg.classList.add('visible');
+    labelSvg.classList.add('visible');
+  });
 }
 
 function hideLines() {
   hoveredId = null;
-  const s = getSvg();
-  if (s) s.classList.remove('visible');
+  lineSvg.classList.remove('visible');
+  labelSvg.classList.remove('visible');
 }
 
 // Called once per project node from js/nodes.js after it's registered.

@@ -171,6 +171,7 @@ No imports. Self-contained. `buildFooter()` creates the footer DOM (Contact emai
 | `canvas-root` | 8000×4000px transformed canvas, holds all nodes |
 | `dot-grid` | SVG background grid (same size as canvas) |
 | `theme-line-overlay` | SVG for the hover-triggered project connection lines (see `js/theme-lines.js`) |
+| `theme-label-overlay` | SVG for the tags on those lines, stacked above the node cards |
 | `top-bar` | Top-centre bar holding the view toggle and the about link |
 | `view-toggle` | Nodes/list segmented toggle |
 | `about-link` | Opens the bio, the last section of the list |

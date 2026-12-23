@@ -603,12 +603,16 @@ body.is-mobile #logo-mark { display: none; }
 
 /* Theme connection lines — see js/theme-lines.js. Sits between the
    dot-grid background and the node cards (DOM order), so lines pass
-   visually under the cards they connect. */
-#theme-line-overlay {
+   visually under the cards they connect. The labels have their own overlay
+   above the cards (whose badges go up to z 10), so none gets covered. */
+#theme-label-overlay { z-index: 20; }
+#theme-line-overlay,
+#theme-label-overlay {
   opacity: 0;
   transition: opacity 200ms ease-out;
 }
-#theme-line-overlay.visible { opacity: 1; }
+#theme-line-overlay.visible,
+#theme-label-overlay.visible { opacity: 1; }
 .theme-line {
   fill: none;
   stroke: var(--fg-1);
