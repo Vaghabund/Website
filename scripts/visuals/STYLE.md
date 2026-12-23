@@ -26,7 +26,7 @@ contrast with the page. Photos and screenshots need only one version.
 | Blue accent | `#79b6f4` | `#2f7de0` |
 
 Same camera and layout in both. List the image under `lightVersions:` in `detail.md`.
-Size: 1600 × 1200 (4:3). The Harpy product shots are transparent cutouts instead.
+Size: 1600 × 1200 (4:3).
 
 ## Kinds of image
 
@@ -50,7 +50,7 @@ view transform Standard (so the background colour stays exact).
 - Light: soft key from the front left, narrow strip from the right, rim from behind. The light
   version uses weaker lamps and more ambient, otherwise pale objects vanish into the background.
 - Materials: chrome, matte grey plastic, wax. The Harpy case is frosted translucent plastic with
-  fine diagonal print lines: smoky charcoal with a hint of violet in the dark version, clear in the light one.
+  fine diagonal print lines: clear in the dark version, smoky charcoal with a hint of violet in the light one, so it stands out from the background.
 - Run Blender with its own settings folder. `studio.py` resets to factory settings, and doing
   that in the normal profile has deleted an add-on's files before:
 
