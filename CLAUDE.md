@@ -67,6 +67,12 @@ files that actually exist.
 | `silentVideos` | bool | mute autoplay videos |
 | `exhibitions` | list of strings | shown/printed history, e.g. `"UdK Rundgang, 2025"` |
 
+### Making images
+
+Before creating any render, diagram or other visual for a project, read
+[scripts/visuals/STYLE.md](scripts/visuals/STYLE.md) and follow it. It holds the look,
+the colours for the dark and light versions, and the reusable Blender studio.
+
 ### Naming convention
 
 Lowercase, hyphenated, no spaces, no capitals — for the project slug and for
