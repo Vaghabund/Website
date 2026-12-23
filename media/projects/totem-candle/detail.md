@@ -8,6 +8,9 @@ tools:
   - three.js
   - Fusion
   - 3D printing
+links:
+  - label: "GitHub"
+    url: "https://github.com/Vaghabund/mould-anything"
 texts:
   - file: description.md
     label: "Overview"
