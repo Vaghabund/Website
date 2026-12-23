@@ -13,9 +13,12 @@ texts:
     label: "Overview"
 images:
   - images/totem-candle-hero.webp
+  - images/totem-candle-stack.webp
   - images/totem-candle-mould.webp
+  - images/totem-candle-photo.webp
   - images/totem-candle-app.webp
 lightVersions:
   - images/totem-candle-hero.webp
+  - images/totem-candle-stack.webp
   - images/totem-candle-mould.webp
 ---
