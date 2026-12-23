@@ -20,6 +20,7 @@ import PROJECTS                   from '../projects.js';
 import { stripMd, fetchDetail, NO_STALE } from './utils.js';
 import { el }                     from './dom.js';
 import { createVideoWrap, openImgLb } from './lightbox.js';
+import { markAi } from './ai-mark.js';
 import { setImgSrc, initThemeButton } from './theme.js';
 
 const isAbsolute = u => /^https?:\/\//i.test(u) || u.startsWith('media/');
@@ -204,6 +205,7 @@ function buildSection(data) {
     const cells = rest.map(src => {
       const cell = el('div', 'ix-cell');
       cell.appendChild(img(src, ''));
+      markAi(cell, src);
       grid.appendChild(cell);
       return cell;
     });

@@ -14,9 +14,24 @@ texts:
   - file: description.md
     label: "Overview"
 images:
-  - images/harpy-05.webp
-  - images/harpy-01.webp
-  - images/harpy-04.webp
-  - images/harpy-06.webp
-  - images/harpy-07.webp
+  - images/harpy-hero.webp
+  - images/harpy-sky.webp
+  - images/harpy-trail.webp
+  - images/harpy-grip.webp
+  - images/harpy-walking.webp
+  - images/harpy-cable-car.webp
+  - images/harpy-print.webp
+  - images/harpy-sequence.webp
+  - images/harpy-parts.webp
+lightVersions:
+  - images/harpy-hero.webp
+  - images/harpy-sequence.webp
+  - images/harpy-parts.webp
+aiImages:
+  - images/harpy-sky.webp
+  - images/harpy-trail.webp
+  - images/harpy-grip.webp
+  - images/harpy-walking.webp
+  - images/harpy-cable-car.webp
+  - images/harpy-print.webp
 ---

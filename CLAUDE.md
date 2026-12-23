@@ -58,6 +58,7 @@ files that actually exist.
 | `links` | list of `{label, url}` | rendered as buttons; a `.zip` url adds a download badge to the node |
 | `images` | list | paths relative to the project folder, e.g. `images/foo.webp` |
 | `lightVersions` | list | entries of `images` that also have a light picture, `<name>-light.webp` + `<name>-light-small.webp` (background `#f3f4f1`). Images contrast with the page: the light theme shows the normal file, the dark theme the light one. Omit for photos and screenshots |
+| `aiImages` | list | entries of `images` that are AI-generated; they get a small "AI" in the lower right corner (list grid and lightbox). Don't bake a mark into the file |
 | `hero` | path | overrides the auto-picked hero/thumbnail (normally `images[0]`) shown on the canvas node and list row, without reordering `images` itself |
 | `preview` | URL or path | short muted looping clip (`.webm`/`.mp4`) that plays over the node's image on canvas hover; fetched on first hover only, so keep it small. Omit for no preview |
 | `texts` | list of `{file, label}` | extra texts beyond `description.md`, folded behind "Read more"; omit to use `description.md` alone |

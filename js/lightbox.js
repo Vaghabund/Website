@@ -4,6 +4,7 @@
 
 import { el }        from './dom.js';
 import { setImgSrc } from './theme.js';
+import { markAi }    from './ai-mark.js';
 
 // ── Image lightbox ────────────────────────────────────────────────────────
 const lightbox = document.getElementById('lightbox');
@@ -12,17 +13,21 @@ const lbCtr    = document.getElementById('lb-counter');
 
 let lbImgs = [], lbI = 0;
 
+function lbShow() {
+  setImgSrc(lbImg, lbImgs[lbI]);
+  markAi(lbImg.parentElement, lbImgs[lbI]);
+  lbCtr.textContent = `${lbI + 1} / ${lbImgs.length}`;
+}
+
 export function openImgLb(imgs, i) {
   lbImgs = imgs; lbI = i;
-  setImgSrc(lbImg, lbImgs[lbI]);
-  lbCtr.textContent = `${lbI + 1} / ${lbImgs.length}`;
+  lbShow();
   lightbox.classList.add('open');
 }
 
 function lbStep(d) {
   lbI = (lbI + d + lbImgs.length) % lbImgs.length;
-  setImgSrc(lbImg, lbImgs[lbI]);
-  lbCtr.textContent = `${lbI + 1} / ${lbImgs.length}`;
+  lbShow();
 }
 
 document.getElementById('lb-close').onclick = () => lightbox.classList.remove('open');

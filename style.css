@@ -544,6 +544,16 @@ body.list-view #canvas-root {
   gap: 10px;
 }
 .ix-cell img { aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
+/* Generated images carry a small "AI" in the corner (js/ai-mark.js). */
+.ai-mark { position: relative; }
+.ai-mark::after {
+  content: 'AI';
+  position: absolute; right: 10px; bottom: 8px;
+  font-size: 10px; line-height: 1; letter-spacing: 0.04em;
+  color: #fff; opacity: 0.85;
+  text-shadow: 0 0 4px rgba(0,0,0,0.55);
+  pointer-events: none;
+}
 .ix-cell-wide, .ix-cell-pano { grid-column: 1 / -1; }
 .ix-cell-wide img, .ix-cell-pano img { aspect-ratio: auto; object-fit: contain; }
 

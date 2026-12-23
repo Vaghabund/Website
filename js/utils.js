@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────
 
 import { registerLightVersions } from './theme.js';
+import { registerAiImages } from './ai-mark.js';
 
 // Fetch option for the project text files (detail.md, description.md…).
 // GitHub Pages lets browsers reuse them for 10 minutes, so right after a
@@ -36,7 +37,7 @@ function parseFrontmatter(txt) {
   txt = txt.replace(/\r\n/g, '\n');
   const m = txt.match(/^---\n([\s\S]*?)\n---/);
   if (!m) return {};
-  const LIST_KEYS = new Set(['images', 'tools', 'links', 'texts', 'videos', 'exhibitions', 'themes', 'lightVersions']);
+  const LIST_KEYS = new Set(['images', 'tools', 'links', 'texts', 'videos', 'exhibitions', 'themes', 'lightVersions', 'aiImages']);
   const out = {};
   const lines = m[1].split('\n');
   let key = null, listKey = null, listObj = null;
@@ -89,6 +90,7 @@ export async function fetchDetail(id) {
     const txt = await fetch(`media/projects/${id}/detail.md`, NO_STALE).then(r => r.ok ? r.text() : null);
     const detail = txt ? parseFrontmatter(txt) : {};
     registerLightVersions((detail.lightVersions || []).map(f => `media/projects/${id}/${f}`));
+    registerAiImages((detail.aiImages || []).map(f => `media/projects/${id}/${f}`));
     return detail;
   } catch { return {}; }
 }
