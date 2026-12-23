@@ -1,4 +1,4 @@
-A self-contained handheld device for making glitch art through live pixel sorting. Point it at anything, capture, sort, and export.
+Harpy is a self-contained handheld device for making glitch art through live pixel sorting. Point it at anything, capture, sort, and export. Pixel sorting reorders rows, columns, or diagonals of pixels by a property like brightness or hue. The result is a controlled kind of visual disintegration: images that feel both broken and deliberate. Harpy makes this process immediate and physical. No laptop, just the device.
 
 Harpy runs on a Raspberry Pi 5 with a 7" touchscreen and no desktop environment, booting directly into a Rust-based sorting interface. The workflow is immediate: photograph a subject, select a sorting algorithm (horizontal, vertical, or diagonal), adjust the threshold slider to control how pixels break into segments, optionally tint by hue, crop, and export to USB. Results can be fed back as new inputs for deeper fragmentation. A UPS HAT makes it battery-powered and fully portable.
 
