@@ -65,6 +65,12 @@ const PROJECTS = [
     x: 0,
     y: 0,
   },
+  {
+    id: 'totem-candle',
+    title: 'Totem Candle',
+    x: 0,
+    y: 0,
+  },
 ];
 
 export default PROJECTS;
